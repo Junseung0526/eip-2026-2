@@ -463,6 +463,17 @@ svg.dg tspan.d{fill:var(--d)}svg.dg tspan.e{fill:var(--e)}svg.dg tspan.f{fill:va
 .q-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .q-text{font-size:18px;font-weight:700;margin:8px 0 16px;white-space:pre-wrap;line-height:1.65;letter-spacing:-.01em}
 .q-img{display:block;max-width:min(100%,320px);margin:0 0 14px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.rv-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 4px}.rv-top h2{margin:0}
+.rv-g{margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}.rv-g small{color:var(--muted);font-weight:500;margin-left:4px}
+.rv{margin:10px 0}.rv .q-head{justify-content:space-between;margin-bottom:6px}
+.rv-q{font-weight:700;white-space:pre-wrap;line-height:1.65;margin:4px 0 10px}
+.rv-opts{list-style:none;padding:0;margin:0 0 4px;display:grid;gap:4px}
+.rv-opts li{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-radius:6px;border:1px solid transparent;color:var(--muted)}
+.rv-opts li span{flex:none}.rv-opts li em{margin-left:auto;flex:none;font-style:normal;font-size:12px;font-weight:700}
+.rv-opts li.ok{color:var(--text);font-weight:600;border-color:var(--b);background:var(--b-bg)}.rv-opts li.ok em{color:var(--b)}
+.rv-opts li.no{color:var(--text);border-color:var(--e);background:var(--e-bg)}.rv-opts li.no em{color:var(--e)}
+.rv-exp{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.5px;line-height:1.7}
+.rv-del{font:inherit;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer}.rv-del:hover{color:var(--b);border-color:var(--b)}
 .q-opt{display:block;width:100%;text-align:left;padding:12px 16px;margin:8px 0;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font:inherit;font-size:15px}
 .q-opt:hover:not(:disabled){border-color:var(--accent);background:var(--accent-bg)}
 .q-opt.ok{border-color:var(--b);background:var(--b-bg)}

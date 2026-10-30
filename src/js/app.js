@@ -19,7 +19,7 @@
 
   /* ───── 상태 저장 (localStorage 불가 환경 대비) ───── */
   const KEY = 'eip-state-v1';
-  let state = { done: {}, wrong: [], answered: 0, correct: 0, known: {} };
+  let state = { done: {}, wrong: [], pastWrong: [], pick: {}, answered: 0, correct: 0, known: {} };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 무시 */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ } };
 
@@ -148,7 +148,7 @@
         <label>범위 <select id="qScope"><option value="all">전체</option><option value="1">1과목</option><option value="2">2과목</option><option value="topic" ${topic ? 'selected' : ''}>특정 주제</option><option value="prof">교수님 언급 문제(영어·복잡도·패턴)</option><option value="wrong">오답 노트 (${state.wrong.length})</option></select></label>
         <label id="qTopicW" style="${topic ? '' : 'display:none'}">주제 <select id="qTopic">${topicOpts}</select></label>
         <label>문항 수 <select id="qN"><option>10</option><option>20</option><option>30</option><option value="999">전부</option></select></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="qGo">시작</button><button class="btn" id="qMock">모의고사 (각 과목 10문항 · 총 20)</button></div></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="qGo">시작</button><button class="btn" id="qMock">모의고사 (각 과목 10문항 · 총 20)</button><button class="btn" id="qNote">오답 노트 보기 (${state.wrong.length})</button></div></div></div>
       <div id="qArea"></div></div>`;
   }
   function initQuiz() {
@@ -166,6 +166,7 @@
       start(pick(l, n));
     };
     $('#qMock').onclick = () => start(pick(QUIZ.filter(q => byId[q.t].subj === 1), 10).concat(pick(QUIZ.filter(q => byId[q.t].subj === 2), 10)));
+    $('#qNote').onclick = () => showNote('wrong', QUIZ.filter(q => state.wrong.includes(q.id)), q => byId[q.t].title, () => start(pick(QUIZ.filter(q => state.wrong.includes(q.id)), 999)));
     if (sc.value === 'topic') $('#qGo').click();
   }
   function run(qs) {
@@ -173,7 +174,7 @@
     const show = () => {
       if (i >= qs.length) {
         const pct = Math.round(ok / qs.length * 100);
-        area.innerHTML = `<div class="card"><h2 style="margin-top:0">결과: ${ok} / ${qs.length} (${pct}%)</h2><div class="bar b"><i style="width:${pct}%"></i></div>${wrongs.length ? `<h3>틀린 문제</h3><ul>${wrongs.map(q => `<li>${esc(q.q.split('\n')[0])} → <b>${esc(q.opts[q.a])}</b> · ${q.src === 'past' ? esc(q.tag) : `<a href="#/t/${q.t}">${esc(byId[q.t].title)}</a>`}</li>`).join('')}</ul>` : '<p>전 문항 정답입니다.</p>'}<button class="btn pri" id="qAgain">다시 풀기</button></div>`;
+        area.innerHTML = `<div class="card"><h2 style="margin-top:0">결과: ${ok} / ${qs.length} (${pct}%)</h2><div class="bar b"><i style="width:${pct}%"></i></div>${wrongs.length ? '' : '<p>전 문항 정답입니다.</p>'}<button class="btn pri" id="qAgain">다시 풀기</button></div>${wrongs.length ? `<h2>틀린 문제 ${wrongs.length}개</h2>${wrongs.map(q => reviewCard(q)).join('')}` : ''}`;
         $('#qAgain').onclick = () => run(qs[0].src === 'past' ? qs : qs.slice().sort(() => Math.random() - .5));
         return;
       }
@@ -186,13 +187,39 @@
         $$('.q-opt', area).forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add('ok'); });
         if (!right) b.classList.add('no');
         if (right) ok++; else wrongs.push(q);
-        if (!past) { state.answered++; if (right) { state.correct++; state.wrong = state.wrong.filter(w => w !== q.id); } else if (!state.wrong.includes(q.id)) state.wrong.push(q.id); }
+        const note = past ? 'pastWrong' : 'wrong';  // 기출과 예상문제 오답 노트는 따로 저장
+        if (!past) { state.answered++; if (right) state.correct++; }
+        if (right) state[note] = state[note].filter(w => w !== q.id);
+        else { state.pick[q.id] = k; if (!state[note].includes(q.id)) state[note].push(q.id); }
         save();
         $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div><button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
         $('#qNext').onclick = () => { i++; show(); };
       });
     };
     show();
+    area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ───── 오답 노트 보기: 문제 · 내 답 · 정답 · 해설을 한눈에 ───── */
+  function reviewCard(q, del) {
+    const past = q.src === 'past', mine = state.pick[q.id];
+    return `<div class="card rv"><div class="q-head"><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
+      <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}
+      <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
+      ${past ? '' : `<div class="rv-exp">${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a></div>`}</div>`;
+  }
+  function showNote(key, list, groupOf, retry) {
+    const area = $('#qArea'), groups = {};
+    list.forEach(q => (groups[groupOf(q)] = groups[groupOf(q)] || []).push(q));
+    area.innerHTML = list.length ? `<div class="rv-top"><h2>오답 노트 · ${list.length}문제</h2><button class="btn pri" id="nRetry">오답만 다시 풀기</button></div>
+      ${Object.entries(groups).map(([g, qs]) => `<h3 class="rv-g">${esc(g)} <small>${qs.length}</small></h3>${qs.map(q => reviewCard(q, true)).join('')}`).join('')}`
+      : '<div class="callout tip"><b>오답 노트가 비었습니다</b>틀린 문제가 생기면 여기에 모입니다.</div>';
+    if (!list.length) return;
+    $('#nRetry').onclick = retry;
+    $$('[data-del]', area).forEach(b => b.onclick = () => {
+      state[key] = state[key].filter(w => w !== b.dataset.del); save();
+      showNote(key, list.filter(q => q.id !== b.dataset.del), groupOf, retry);
+    });
     area.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -205,7 +232,7 @@
       ${PAST.length ? `<div class="card"><div style="display:grid;gap:10px">
         <label>회차 <select id="pRound">${PAST.map(e => `<option value="${e.id}">${e.title}</option>`).join('')}<option value="all">전체 회차</option></select></label>
         <label>과목 <select id="pSubj"><option value="0">1·2과목 (40문항)</option><option value="1">1과목 · 소프트웨어 설계</option><option value="2">2과목 · 소프트웨어 개발</option></select></label>
-        <div><button class="btn pri" id="pGo">시작</button></div></div></div><div id="qArea"></div>`
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pGo">시작</button><button class="btn" id="pNote">기출 오답 노트 보기 (${state.pastWrong.length})</button></div></div></div><div id="qArea"></div>`
       : '<div class="callout exam"><b>데이터 없음</b><code>python3 src/scripts/extract-past.py &lt;PDF…&gt;</code>로 <code>src/js/data/past.local.js</code>를 만든 뒤 로컬에서 여세요.</div>'}</div>`;
   }
   function initPast() {
@@ -214,6 +241,8 @@
       const r = $('#pRound').value, sj = +$('#pSubj').value;
       run(PAST.filter(e => r === 'all' || e.id === r).flatMap(e => e.qs).filter(q => !sj || q.subj === sj));
     };
+    const all = PAST.flatMap(e => e.qs), wrong = () => all.filter(q => state.pastWrong.includes(q.id));
+    $('#pNote').onclick = () => showNote('pastWrong', wrong(), q => q.tag.replace(/ \d+번$/, ''), () => run(wrong()));
   }
 
   /* ───── 핵심 요약(암기 요령 모음) ───── */
