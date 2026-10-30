@@ -1,9 +1,9 @@
-"""시나공 기출 PDF → js/data/past.local.js (+ past-img/) — 개인 학습용, git 제외.
-사용: python3 scripts/extract-past.py <PDF...>   (PyMuPDF 필요)"""
+"""시나공 기출 PDF → js/data/past.local.js (+ src/img/) — 개인 학습용, git 제외.
+사용: python3 src/scripts/extract-past.py <PDF...>   (PyMuPDF 필요)"""
 import sys, re, json, pathlib, pymupdf
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-IMG = ROOT / 'past-img'
+IMG = ROOT / 'img'
 CIRC = '①②③④'
 NOISE = re.compile(r'^(-\s*\d*\s*-?|.*저작권 안내.*|.*시나공 카페.*|.*복제하거나.*|.*옮겨 실을 수.*|.*없습니다\.?|.*기출문제 & 정답.*|.*정보처리기사 필기.*|\d회|\s*20\d\d|.*다음 문제를 읽고.*|.*답란\(.*|.*인적인 용도.*)$')
 
@@ -55,7 +55,7 @@ def extract(path, key):
                     [q for q in qs if (q['pos'][0], q['pos'][1]) < (pi, col)]
             if not owner or stop and owner[-1]['n'] > 40: continue
             q = owner[-1]; name = f'{key}-{q["n"]}-{len(q["img"])}.png'
-            pg.get_pixmap(clip=pymupdf.Rect(x0 - 4, y0 - 4, x1 + 4, y1 + 4), dpi=200).save(IMG / name); q['img'].append('past-img/' + name)
+            pg.get_pixmap(clip=pymupdf.Rect(x0 - 4, y0 - 4, x1 + 4, y1 + 4), dpi=200).save(IMG / name); q['img'].append('src/img/' + name)
         if stop: break
     res = []
     for q in qs[:40]:

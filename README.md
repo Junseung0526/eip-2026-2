@@ -49,18 +49,19 @@
 
 ```
 index.html              진입 페이지 (마커 정의, 스크립트 로드 순서)
-css/style.css           디자인 토큰(다크/라이트), 레이아웃, SVG 스타일, 모션
-js/svg.js               SVG 헬퍼, 클래스 다이어그램 렌더러, 이징 함수(S.ease)
-js/diagrams1.js         1과목 정적 도해
-js/diagrams2.js         2과목 정적 도해
-js/patterns.js          GoF 23패턴 데이터와 카드 렌더러
-js/interactive.js       시뮬레이터 (트리 순회, 정렬, 스택, 해시, 변환기 등)
-js/labs.js              실습 도구 (커버리지, 탐침, 버전 관리, IPSec 등)
-js/data/subject*.js     학습 페이지 본문
-js/data/scope.js        교수님 지정 범위와 학습 페이지 매핑
-js/data/quiz.js         문제 은행
-js/app.js               라우터, 사이드바, 오른쪽 목차, 퀴즈, 암기카드, 검색
-scripts/check.mjs       데이터 무결성 검사
+src/css/style.css       디자인 토큰(다크/라이트), 레이아웃, SVG 스타일, 모션
+src/js/svg.js           SVG 헬퍼, 클래스 다이어그램 렌더러, 이징 함수(S.ease)
+src/js/diagrams1.js     1과목 정적 도해
+src/js/diagrams2.js     2과목 정적 도해
+src/js/patterns.js      GoF 23패턴 데이터와 카드 렌더러
+src/js/interactive.js   시뮬레이터 (트리 순회, 정렬, 스택, 해시, 변환기 등)
+src/js/labs.js          실습 도구 (커버리지, 탐침, 버전 관리, IPSec 등)
+src/js/data/subject*.js 학습 페이지 본문
+src/js/data/scope.js    교수님 지정 범위와 학습 페이지 매핑
+src/js/data/quiz.js     문제 은행
+src/js/app.js           라우터, 사이드바, 오른쪽 목차, 퀴즈, 암기카드, 검색
+src/scripts/check.mjs   데이터 무결성 검사
+src/scripts/extract-past.py  기출 PDF → src/js/data/past.local.js (로컬 전용, git 제외)
 .github/workflows/      검사와 GitHub Pages 배포
 ```
 
@@ -68,16 +69,16 @@ scripts/check.mjs       데이터 무결성 검사
 
 ```bash
 python3 -m http.server 8000     # http://localhost:8000
-node scripts/check.mjs          # 데이터 무결성 검사
+node src/scripts/check.mjs          # 데이터 무결성 검사
 ```
 
 `file://`로 `index.html`을 직접 열어도 동작합니다. 글꼴(Pretendard, JetBrains Mono)은 CDN에서 불러오며, 오프라인이면 시스템 글꼴로 대체됩니다.
 
 ## 콘텐츠 추가
 
-- 학습 페이지: `js/data/subject*.js`에서 `addTopic({ id, subj, group, title, en, exam, body, cards })`
-- 시험 범위 항목: `js/data/scope.js`에 `[과목, 라벨, 토픽 id]` 추가
-- 문제: `js/data/quiz.js`의 `q(토픽 id, 문제, [보기], 정답 번호, 해설)`
+- 학습 페이지: `src/js/data/subject*.js`에서 `addTopic({ id, subj, group, title, en, exam, body, cards })`
+- 시험 범위 항목: `src/js/data/scope.js`에 `[과목, 라벨, 토픽 id]` 추가
+- 문제: `src/js/data/quiz.js`의 `q(토픽 id, 문제, [보기], 정답 번호, 해설)`
 - 도해: `js/diagrams*.js`에서 `DIAGRAMS.이름 = () => svg문자열`을 만들고 본문에서 `fig('이름', '캡션')` 호출
 - 인터랙티브 도해: `DIAGRAMS.이름 = (el, arg) => { el.innerHTML = ...; }` 형태로 요소를 직접 채움
 
@@ -92,7 +93,7 @@ node scripts/check.mjs          # 데이터 무결성 검사
 
 `.github/workflows/deploy.yml`이 다음을 수행합니다.
 
-1. 모든 PR과 `main` 푸시: JS 문법 검사와 `node scripts/check.mjs`
+1. 모든 PR과 `main` 푸시: JS 문법 검사와 `node src/scripts/check.mjs`
 2. `main` 푸시: 검사를 통과하면 `index.html`, `css`, `js`만 모아 GitHub Pages에 배포
 
 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정해야 합니다.

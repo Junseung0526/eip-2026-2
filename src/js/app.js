@@ -196,17 +196,17 @@
     area.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  /* ───── 기출문제 (시나공 PDF에서 로컬 추출 · 배포 제외) ───── */
+  /* ───── 기출문제  ───── */
   const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img })) }));
   function pagePast() {
     const src = '<a href="https://www.sinagong.co.kr/pds/001001001/books" target="_blank" rel="noopener">시나공 자료실</a>';
     return `<div class="qwrap"><h1>기출문제</h1><p class="en">2024~2025년 정보처리기사 필기 1·2과목 (회차당 40문항). 출처: ${src}</p>
-      <div class="callout warn"><b>출처 · 이용 범위</b>문제와 정답은 ${src}에서 내려받은 「정보처리기사 필기 기출문제」 PDF(길벗 시나공)에서 옮겼습니다. 시나공 자료는 개인 학습용으로만 쓸 수 있어 이 데이터는 저장소에 올리지 않고 내 컴퓨터에서만 보입니다.</div>
+      <div class="callout warn"><b>출처 · 이용 범위</b>문제와 정답은 ${src}에서 내려받은 「정보처리기사 필기 기출문제」 PDF(길벗 시나공)에서 옮겼습니다.</div>
       ${PAST.length ? `<div class="card"><div style="display:grid;gap:10px">
         <label>회차 <select id="pRound">${PAST.map(e => `<option value="${e.id}">${e.title}</option>`).join('')}<option value="all">전체 회차</option></select></label>
         <label>과목 <select id="pSubj"><option value="0">1·2과목 (40문항)</option><option value="1">1과목 · 소프트웨어 설계</option><option value="2">2과목 · 소프트웨어 개발</option></select></label>
         <div><button class="btn pri" id="pGo">시작</button></div></div></div><div id="qArea"></div>`
-      : '<div class="callout exam"><b>데이터 없음</b><code>python3 scripts/extract-past.py &lt;PDF…&gt;</code>로 <code>js/data/past.local.js</code>를 만든 뒤 로컬에서 여세요.</div>'}</div>`;
+      : '<div class="callout exam"><b>데이터 없음</b><code>python3 src/scripts/extract-past.py &lt;PDF…&gt;</code>로 <code>src/js/data/past.local.js</code>를 만든 뒤 로컬에서 여세요.</div>'}</div>`;
   }
   function initPast() {
     if (!PAST.length) return;

@@ -3,5 +3,5 @@ _site/
 .DS_Store
 *.log
 graphify-out/
-js/data/past.local.js
-past-img/
+src/js/data/past.local.js
+src/img/
