@@ -5,6 +5,7 @@ import sys, re, json, pathlib, pymupdf
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMG = ROOT / 'img'
 CIRC = '①②③④'
+TYPO = [('GUKGraphical', 'GUI(Graphical'), ('CLK(', 'CLI('), ('장٠단점', '장·단점')]  # 원본 PDF 오타
 NOISE = re.compile(r'^(-\s*\d*\s*-?|.*저작권 안내.*|.*시나공 카페.*|.*복제하거나.*|.*옮겨 실을 수.*|.*없습니다\.?|.*기출문제 & 정답.*|.*정보처리기사 필기.*|\d회|\s*20\d\d|.*다음 문제를 읽고.*|.*답란\(.*|.*인적인 용도.*)$')
 
 def lines_of(pg):
@@ -61,6 +62,7 @@ def extract(path, key):
         if stop: break
     res = []
     for q in qs[:40]:
+        for bad, good in TYPO: q['raw'] = q['raw'].replace(bad, good)
         parts = re.split(f'\n?([{CIRC}])', q['raw'])
         stem, opts = parts[0].strip(), [p.strip() for p in parts[2::2]]
         res.append({'n': q['n'], 'subj': 1 if q['n'] <= 20 else 2, 'q': stem, 'o': opts, 'a': ans.get(q['n']), 'img': q['img']})
