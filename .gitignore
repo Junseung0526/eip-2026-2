@@ -4,4 +4,5 @@ _site/
 *.log
 graphify-out/
 src/js/data/past.local.js
+src/js/data/past-exp.local.js
 src/img/

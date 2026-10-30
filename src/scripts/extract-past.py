@@ -48,7 +48,9 @@ def extract(path, key):
             m = re.match(r'\s*(\d+)\.\s*(.*)', t)
             if m and int(m.group(1)) == (cur['n'] + 1 if cur else 1):
                 cur = {'n': int(m.group(1)), 'raw': m.group(2), 'pos': (pi, col, y), 'img': []}; qs.append(cur)
-            elif cur: cur['raw'] += ('\n' if re.match(f'[{CIRC}ㆍ•㉠-㉻]', t.strip()[:1] or ' ') else '') + t  # 줄 끝 자동 줄바꿈은 이어 붙임
+            elif cur:
+                t = re.sub(r'정보처리기사필기기출문제|\s*\d+ -\s*$', '', t)  # 페이지 머리말·쪽번호 조각
+                cur['raw'] += ('\n' if re.match(f'[{CIRC}ㆍ•㉠-㉻]', t.strip()[:1] or ' ') or cur['raw'].rstrip().endswith('?') else '') + t  # 줄 끝 자동 줄바꿈은 이어 붙임
         for fi, (x0, y0, x1, y1) in enumerate(figs):
             col = int((x0 + x1) / 2 >= pg.rect.width / 2)
             owner = [q for q in qs if q['pos'][0] == pi and q['pos'][1] == col and q['pos'][2] < y0] or \

@@ -181,7 +181,7 @@
       const q = qs[i], past = q.src === 'past', order = q.opts.map((_, k) => k);
       if (!past) order.sort(() => Math.random() - .5);
       area.innerHTML = `<div class="card"><div class="q-head"><span class="chip">${i + 1} / ${qs.length}</span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${q.src === 'prof' ? '<span class="chip e">교수님 언급</span>' : ''}</div><div class="bar" style="margin-bottom:10px"><i style="width:${i / qs.length * 100}%"></i></div>
-        <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp"></div></div>`;
+        <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'en',textContent:'(그림 파일 없음 — PDF로 추출 스크립트를 다시 실행하세요)'}))">`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp"></div></div>`;
       $$('.q-opt', area).forEach(b => b.onclick = () => {
         const k = +b.dataset.k, right = k === q.a;
         $$('.q-opt', area).forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add('ok'); });
@@ -192,7 +192,7 @@
         if (right) state[note] = state[note].filter(w => w !== q.id);
         else { state.pick[q.id] = k; if (!state[note].includes(q.id)) state[note].push(q.id); }
         save();
-        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div><button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
+        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div><button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
         $('#qNext').onclick = () => { i++; show(); };
       });
     };
@@ -204,9 +204,9 @@
   function reviewCard(q, del) {
     const past = q.src === 'past', mine = state.pick[q.id];
     return `<div class="card rv"><div class="q-head"><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
-      <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}
+      <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'en',textContent:'(그림 파일 없음 — PDF로 추출 스크립트를 다시 실행하세요)'}))">`).join('')}
       <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
-      ${past ? '' : `<div class="rv-exp">${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a></div>`}</div>`;
+      ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${past ? '' : ` <a href="#/t/${q.t}">개념 보기 →</a>`}</div>` : ''}</div>`;
   }
   function showNote(key, list, groupOf, retry) {
     const area = $('#qArea'), groups = {};
@@ -224,7 +224,7 @@
   }
 
   /* ───── 기출문제  ───── */
-  const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img })) }));
+  const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: ((window.PAST_EXP || {})[e.id] || [])[q.n - 1] || '', subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img })) }));
   function pagePast() {
     const src = '<a href="https://www.sinagong.co.kr/pds/001001001/books" target="_blank" rel="noopener">시나공 자료실</a>';
     return `<div class="qwrap"><h1>기출문제</h1><p class="en">2024~2025년 정보처리기사 필기 1·2과목 (회차당 40문항). 출처: ${src}</p>
