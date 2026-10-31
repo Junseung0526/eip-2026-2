@@ -180,7 +180,7 @@
       }
       const q = qs[i], past = q.src === 'past', order = q.opts.map((_, k) => k);
       if (!past) order.sort(() => Math.random() - .5);
-      area.innerHTML = `<div class="card"><div class="q-head"><span class="chip">${i + 1} / ${qs.length}</span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${q.src === 'prof' ? '<span class="chip e">교수님 언급</span>' : ''}</div><div class="bar" style="margin-bottom:10px"><i style="width:${i / qs.length * 100}%"></i></div>
+      area.innerHTML = `<div class="card"><div class="q-head"><span class="chip">${i + 1} / ${qs.length}</span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}${q.src === 'prof' ? '<span class="chip e">교수님 언급</span>' : ''}</div><div class="bar" style="margin-bottom:10px"><i style="width:${i / qs.length * 100}%"></i></div>
         <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'en',textContent:'(그림 파일 없음 — PDF로 추출 스크립트를 다시 실행하세요)'}))">`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp"></div></div>`;
       $$('.q-opt', area).forEach(b => b.onclick = () => {
         const k = +b.dataset.k, right = k === q.a;
@@ -189,8 +189,9 @@
         if (right) ok++; else wrongs.push(q);
         const note = past ? 'pastWrong' : 'wrong';  // 기출과 예상문제 오답 노트는 따로 저장
         if (!past) { state.answered++; if (right) state.correct++; }
-        if (right) state[note] = state[note].filter(w => w !== q.id);
-        else { state.pick[q.id] = k; if (!state[note].includes(q.id)) state[note].push(q.id); }
+        const wid = q.wid || q.id;
+        if (right) state[note] = state[note].filter(w => w !== wid);
+        else { state.pick[wid] = k; if (!state[note].includes(wid)) state[note].push(wid); }
         save();
         $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div><button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
         $('#qNext').onclick = () => { i++; show(); };
@@ -202,8 +203,8 @@
 
   /* ───── 오답 노트 보기: 문제 · 내 답 · 정답 · 해설을 한눈에 ───── */
   function reviewCard(q, del) {
-    const past = q.src === 'past', mine = state.pick[q.id];
-    return `<div class="card rv"><div class="q-head"><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
+    const past = q.src === 'past', mine = state.pick[q.wid || q.id];
+    return `<div class="card rv"><div class="q-head"><span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
       <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'en',textContent:'(그림 파일 없음 — PDF로 추출 스크립트를 다시 실행하세요)'}))">`).join('')}
       <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
       ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${past ? '' : ` <a href="#/t/${q.t}">개념 보기 →</a>`}</div>` : ''}</div>`;
@@ -225,12 +226,20 @@
 
   /* ───── 기출문제  ───── */
   const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: ((window.PAST_EXP || {})[e.id] || [])[q.n - 1] || '', subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img })) }));
+  /* 회차 간 같은 문제(문장+보기 동일) 묶기: q.seen = 같은 문제 목록, q.wid = 오답 노트에 쓰는 대표 id */
+  const norm = t => t.replace(/[\s.,·ㆍ()?"'“”‘’-]/g, ''), seen = {};
+  PAST.forEach(e => e.qs.forEach(q => { q.key = norm(q.q) + '|' + q.opts.map(norm).sort().join('/'); (seen[q.key] = seen[q.key] || []).push(q); q.seen = seen[q.key]; q.wid = q.seen[0].id; }));
+  const PAST_UNIQ = PAST.flatMap(e => e.qs).filter(q => q.wid === q.id);
+  const WID = Object.fromEntries(PAST.flatMap(e => e.qs).map(q => [q.id, q.wid]));
+  state.pastWrong = [...new Set(state.pastWrong.map(id => WID[id] || id))];  // 이전에 회차별 id로 저장된 오답을 대표 id로 합침
+  Object.keys(state.pick).forEach(id => { if (WID[id] && WID[id] !== id && state.pick[WID[id]] == null) state.pick[WID[id]] = state.pick[id]; });
+  const dupChip = q => q.seen && q.seen.length > 1 ? `<span class="chip e" title="${esc(q.seen.map(x => x.tag).join(', '))}">${q.seen.length}회 출제</span>` : '';
   function pagePast() {
     const src = '<a href="https://www.sinagong.co.kr/pds/001001001/books" target="_blank" rel="noopener">시나공 자료실</a>';
     return `<div class="qwrap"><h1>기출문제</h1><p class="en">2024~2025년 정보처리기사 필기 1·2과목 (회차당 40문항). 출처: ${src}</p>
       <div class="callout warn"><b>출처 · 이용 범위</b>문제와 정답은 ${src}에서 내려받은 「정보처리기사 필기 기출문제」 PDF(길벗 시나공)에서 옮겼습니다.</div>
       ${PAST.length ? `<div class="card"><div style="display:grid;gap:10px">
-        <label>회차 <select id="pRound">${PAST.map(e => `<option value="${e.id}">${e.title}</option>`).join('')}<option value="all">전체 회차</option></select></label>
+        <label>회차 <select id="pRound">${PAST.map(e => `<option value="${e.id}">${e.title}</option>`).join('')}<option value="all">전체 회차 (중복 제외 ${PAST_UNIQ.length}문항)</option></select></label>
         <label>과목 <select id="pSubj"><option value="0">1·2과목 (40문항)</option><option value="1">1과목 · 소프트웨어 설계</option><option value="2">2과목 · 소프트웨어 개발</option></select></label>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pGo">시작</button><button class="btn" id="pNote">기출 오답 노트 보기 (${state.pastWrong.length})</button></div></div></div><div id="qArea"></div>`
       : '<div class="callout exam"><b>데이터 없음</b><code>python3 src/scripts/extract-past.py &lt;PDF…&gt;</code>로 <code>src/js/data/past.local.js</code>를 만든 뒤 로컬에서 여세요.</div>'}</div>`;
@@ -239,9 +248,9 @@
     if (!PAST.length) return;
     $('#pGo').onclick = () => {
       const r = $('#pRound').value, sj = +$('#pSubj').value;
-      run(PAST.filter(e => r === 'all' || e.id === r).flatMap(e => e.qs).filter(q => !sj || q.subj === sj));
+      run((r === 'all' ? PAST_UNIQ : PAST.find(e => e.id === r).qs).filter(q => !sj || q.subj === sj));
     };
-    const all = PAST.flatMap(e => e.qs), wrong = () => all.filter(q => state.pastWrong.includes(q.id));
+    const wrong = () => PAST_UNIQ.filter(q => state.pastWrong.includes(q.id));
     $('#pNote').onclick = () => showNote('pastWrong', wrong(), q => q.tag.replace(/ \d+번$/, ''), () => run(wrong()));
   }
 
