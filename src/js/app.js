@@ -233,6 +233,7 @@
   const PAST_UNIQ = PAST.flatMap(e => e.qs).filter(q => q.wid === q.id);
   const WID = Object.fromEntries(PAST.flatMap(e => e.qs).map(q => [q.id, q.wid]));
   state.pastWrong = [...new Set(state.pastWrong.map(id => WID[id] || id))];  // 이전에 회차별 id로 저장된 오답을 대표 id로 합침
+  state.pastDone = [...new Set(state.pastDone.concat(state.pastWrong))];  // 푼 문제 기록 이전에 틀린 문제는 푼 것으로 셈
   Object.keys(state.pick).forEach(id => { if (WID[id] && WID[id] !== id && state.pick[WID[id]] == null) state.pick[WID[id]] = state.pick[id]; });
   const dupChip = q => q.seen && q.seen.length > 1 ? `<span class="chip e" title="${esc(q.seen.map(x => x.tag).join(', '))}">${q.seen.length}회 출제</span>` : '';
   function pagePast() {
