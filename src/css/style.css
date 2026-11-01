@@ -623,3 +623,14 @@ details.qd{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margi
 details.qd>summary,details.qa>summary{cursor:pointer}
 details.qd ol{margin:6px 0 6px 1.2em}
 details.qa{margin-top:6px}
+/* 더 물어보기 (로컬 serve.py 에서만) */
+.ask{display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+body.ask-on .ask{display:block}
+.ask summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:600}
+.ask-log{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.ask-m{padding:8px 12px;border-radius:10px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;max-width:100%}
+.ask-m.me{align-self:flex-end;background:var(--accent-bg)}
+.ask-m.ai{border:1px solid var(--line)}
+.ask-m.wait{opacity:.6}
+.ask-f{display:flex;gap:8px}
+.ask-f input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit}

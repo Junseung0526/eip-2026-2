@@ -62,6 +62,7 @@ src/js/data/quiz.js     문제 은행
 src/js/app.js           라우터, 사이드바, 오른쪽 목차, 퀴즈, 암기카드, 검색
 src/scripts/check.mjs   데이터 무결성 검사
 src/scripts/extract-past.py  기출 PDF → src/js/data/past.local.js (로컬 전용, git 제외)
+src/scripts/serve.py     로컬 서버 + '더 물어보기'(claude -p 호출, 로컬 전용)
 .github/workflows/      검사와 GitHub Pages 배포
 ```
 
@@ -69,6 +70,7 @@ src/scripts/extract-past.py  기출 PDF → src/js/data/past.local.js (로컬 �
 
 ```bash
 python3 -m http.server 8000     # http://localhost:8000
+python3 src/scripts/serve.py    # 위와 같고, 문제마다 '더 물어보기'(Claude Code CLI 필요)
 node src/scripts/check.mjs          # 데이터 무결성 검사
 ```
 

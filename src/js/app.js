@@ -194,7 +194,7 @@
         if (right) state[note] = state[note].filter(w => w !== wid);
         else { state.pick[wid] = k; if (!state[note].includes(wid)) state[note].push(wid); }
         save();
-        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div><button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
+        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div>${askBox(q, k)}<button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
         $('#qNext').onclick = () => { i++; show(); };
       });
     };
@@ -208,8 +208,34 @@
     return `<div class="card rv"><div class="q-head"><span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
       <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'en',textContent:'(그림 파일 없음 — PDF로 추출 스크립트를 다시 실행하세요)'}))">`).join('')}
       <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
-      ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${past ? '' : ` <a href="#/t/${q.t}">개념 보기 →</a>`}</div>` : ''}</div>`;
+      ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${past ? '' : ` <a href="#/t/${q.t}">개념 보기 →</a>`}</div>` : ''}${askBox(q, mine)}</div>`;
   }
+
+  /* ───── 더 물어보기: 로컬 serve.py 의 /ask 가 claude -p 로 답한다 (Pages 에선 숨김) ───── */
+  const ASKQ = {};
+  fetch('ask').then(r => r.ok && r.json()).then(j => j && j.ok && document.body.classList.add('ask-on')).catch(() => {});
+  function askBox(q, mine) {
+    ASKQ[q.id] = q;
+    return `<details class="ask"><summary>💬 더 물어보기</summary><div class="ask-log"></div>
+      <form class="ask-f" data-id="${q.id}" data-mine="${mine == null ? '' : mine}"><input placeholder="예: 왜 ③은 아니야? / 비슷한 개념 정리해줘" required><button class="btn">질문</button></form></details>`;
+  }
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('.ask-f'); if (!f) return;
+    e.preventDefault();
+    const q = ASKQ[f.dataset.id], inp = f.querySelector('input'), log = f.previousElementSibling, text = inp.value.trim();
+    if (!q || !text) return;
+    const N = '①②③④⑤', mine = f.dataset.mine === '' ? null : +f.dataset.mine;
+    const prev = $$('.ask-m', log).map(m => `${m.classList.contains('me') ? '학생' : '선생님'}: ${m.textContent}`).join('\n');
+    const prompt = `[문제] ${q.q}\n${q.opts.map((o, k) => `${N[k]} ${o}`).join('\n')}\n[정답] ${N[q.a]}${mine != null ? `\n[학생이 고른 답] ${N[mine]}` : ''}${q.exp ? `\n[해설] ${q.exp}` : ''}${q.img && q.img.length ? '\n(이 문제에는 그림이 있지만 전달되지 않았다)' : ''}${prev ? `\n\n[지금까지 대화]\n${prev}` : ''}\n\n[질문] ${text}`;
+    log.insertAdjacentHTML('beforeend', `<div class="ask-m me">${esc(text)}</div><div class="ask-m ai wait">생각 중…</div>`);
+    const out = log.lastElementChild; inp.value = ''; f.querySelector('button').disabled = true;
+    try {
+      const r = await fetch('ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+      const j = await r.json();
+      out.innerHTML = j.answer ? esc(j.answer).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') : esc(`오류: ${j.error || r.status}`);
+    } catch (err) { out.textContent = '오류: serve.py 서버에 연결할 수 없습니다'; }
+    out.classList.remove('wait'); f.querySelector('button').disabled = false;
+  });
   function showNote(key, list, groupOf, retry) {
     const area = $('#qArea'), groups = {};
     list.forEach(q => (groups[groupOf(q)] = groups[groupOf(q)] || []).push(q));
