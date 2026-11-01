@@ -19,7 +19,7 @@
 
   /* ───── 상태 저장 (localStorage 불가 환경 대비) ───── */
   const KEY = 'eip-state-v1';
-  let state = { done: {}, wrong: [], pastWrong: [], pick: {}, answered: 0, correct: 0, known: {} };
+  let state = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {} };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 무시 */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ } };
 
@@ -190,6 +190,7 @@
         const note = past ? 'pastWrong' : 'wrong';  // 기출과 예상문제 오답 노트는 따로 저장
         if (!past) { state.answered++; if (right) state.correct++; }
         const wid = q.wid || q.id;
+        if (past && !state.pastDone.includes(wid)) state.pastDone.push(wid);
         if (right) state[note] = state[note].filter(w => w !== wid);
         else { state.pick[wid] = k; if (!state[note].includes(wid)) state[note].push(wid); }
         save();
@@ -240,18 +241,23 @@
       <div class="callout warn"><b>출처 · 이용 범위</b>문제와 정답은 ${src}에서 내려받은 「정보처리기사 필기 기출문제」 PDF(길벗 시나공)에서 옮겼습니다.</div>
       ${PAST.length ? `<div class="card"><div style="display:grid;gap:10px">
         <label>회차 <select id="pRound">${PAST.map(e => `<option value="${e.id}">${e.title}</option>`).join('')}<option value="all">전체 회차 (중복 제외 ${PAST_UNIQ.length}문항)</option></select></label>
-        <label>과목 <select id="pSubj"><option value="0">1·2과목 (40문항)</option><option value="1">1과목 · 소프트웨어 설계</option><option value="2">2과목 · 소프트웨어 개발</option></select></label>
+        <label>과목 <select id="pSubj"><option value="0">1·2과목</option><option value="1">1과목 · 소프트웨어 설계</option><option value="2">2과목 · 소프트웨어 개발</option></select></label>
+        <label>문제 <select id="pOnly"><option value="0">전부</option><option value="1">안 푼 문제만</option></select></label>
+        <label>순서 <select id="pOrder"><option value="shuf">섞기</option><option value="orig">시험지 순서</option></select></label>
+        <p class="en" style="margin:0">푼 문제 ${state.pastDone.length} / ${PAST_UNIQ.length} (중복 제외)</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pGo">시작</button><button class="btn" id="pNote">기출 오답 노트 보기 (${state.pastWrong.length})</button></div></div></div><div id="qArea"></div>`
       : '<div class="callout exam"><b>데이터 없음</b><code>python3 src/scripts/extract-past.py &lt;PDF…&gt;</code>로 <code>src/js/data/past.local.js</code>를 만든 뒤 로컬에서 여세요.</div>'}</div>`;
   }
   function initPast() {
     if (!PAST.length) return;
     $('#pGo').onclick = () => {
-      const r = $('#pRound').value, sj = +$('#pSubj').value;
-      run((r === 'all' ? PAST_UNIQ : PAST.find(e => e.id === r).qs).filter(q => !sj || q.subj === sj));
+      const r = $('#pRound').value, sj = +$('#pSubj').value, only = $('#pOnly').value === '1';
+      const qs = (r === 'all' ? PAST_UNIQ : PAST.find(e => e.id === r).qs).filter(q => (!sj || q.subj === sj) && !(only && state.pastDone.includes(q.wid)));
+      if (!qs.length) { $('#qArea').innerHTML = '<div class="callout tip"><b>다 풀었습니다</b>이 범위에 안 푼 문제가 없습니다.</div>'; return; }
+      run($('#pOrder').value === 'shuf' ? qs.slice().sort(() => Math.random() - .5) : qs);
     };
     const wrong = () => PAST_UNIQ.filter(q => state.pastWrong.includes(q.id));
-    $('#pNote').onclick = () => showNote('pastWrong', wrong(), q => q.tag.replace(/ \d+번$/, ''), () => run(wrong()));
+    $('#pNote').onclick = () => showNote('pastWrong', wrong(), q => q.tag.replace(/ \d+번$/, ''), () => run(wrong().sort(() => Math.random() - .5)));
   }
 
   /* ───── 핵심 요약(암기 요령 모음) ───── */
