@@ -8,7 +8,7 @@ import http.server, json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-SYSTEM = ('너는 정보처리기사 필기(1과목 소프트웨어 설계, 2과목 소프트웨어 개발) 과외 선생님이다. '
+SYSTEM = ('너는 정보처리기사 필기(1과목 소프트웨어 설계, 2과목 소프트웨어 개발, 3과목 데이터베이스 구축, 4과목 프로그래밍 언어 활용, 5과목 정보시스템 구축 관리) 과외 선생님이다. '
           '학생이 문제와 정답·해설을 보고 질문한다. 한국어로, 시험에 필요한 만큼만 짧고 정확하게 답하라. '
           '보기 번호(①②③④)를 짚어 설명하고, 확실하지 않으면 그렇다고 말하라.')
 CMD = ['claude', '-p', '--tools', '', '--strict-mcp-config', '--no-session-persistence',
