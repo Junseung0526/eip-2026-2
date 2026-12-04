@@ -3,12 +3,12 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const n1 = v => Math.round(v * 10) / 10;
 
-  /** 텍스트 (\n 으로 줄바꿈, 세로 중앙 정렬). o: a(anchor) c(class) s(size) b(bold) i(italic) lh(line-height) */
+  /** 텍스트 (\n 으로 줄바꿈, 세로 중앙 정렬: dominant-baseline은 Safari가 tspan에 적용하지 않아 dy=0.35em으로 맞춤). o: a(anchor) c(class) s(size) b(bold) i(italic) lh(line-height) */
   function T(x, y, str, o = {}) {
     const lines = String(str).split('\n'), lh = o.lh || 16, y0 = y - ((lines.length - 1) * lh) / 2;
     const st = ['font-size:' + S.n1((o.s || 13) * S.K) + 'px', o.b ? 'font-weight:700' : '', o.i ? 'font-style:italic' : ''].filter(Boolean).join(';');
-    return `<text x="${n1(x)}" y="${n1(y0)}" text-anchor="${o.a || 'middle'}" class="t${o.c ? ' ' + o.c : ''}"${st ? ` style="${st}"` : ''}>` +
-      lines.map((l, i) => `<tspan x="${n1(x)}" dy="${i ? lh : 0}">${esc(l)}</tspan>`).join('') + '</text>';
+    return `<text x="${n1(x)}" y="${n1(y0)}" dy="0.35em" text-anchor="${o.a || 'middle'}" class="t${o.c ? ' ' + o.c : ''}"${st ? ` style="${st}"` : ''}>` +
+      lines.map((l, i) => `<tspan x="${n1(x)}"${i ? ` dy="${lh}"` : ''}>${esc(l)}</tspan>`).join('') + '</text>';
   }
   /** 사각형. o: c(class) r(radius) */
   function R(x, y, w, h, o = {}) { return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${o.r == null ? 3 : o.r}" class="bx${o.c ? ' ' + o.c : ''}"${o.id ? ` id="${o.id}"` : ''}/>`; }
