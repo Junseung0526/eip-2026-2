@@ -104,15 +104,17 @@
         list.filter(t => t.group === g).map(t => `<li class="${state.done[t.id] ? 'done' : ''}"><a href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span>${esc(t.title)}</a></li>`).join('') + '</ol></div>').join('') + '</section>';
     };
     return `<header class="hero"><p class="crumbs">기말 대비 3~5과목 · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
-      <p class="lead">교수님이 지정한 1·2과목 <b>${SCOPE.length}개 항목</b>과 3~5과목 핵심 주제를 개념 설명, 도해, 시뮬레이터, 예상문제로 정리했습니다. 왼쪽 목차에서 장별로 읽거나 아래 목차에서 바로 이동할 수 있습니다.</p>
-      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}">${done ? '이어서 학습' : '처음부터 학습'} — ${NUM[next.id]} ${esc(next.title)}</a>` : ''}<a class="btn" href="#/scope">시험 범위 체크리스트</a><a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/quiz">중간 문제풀이</a></div></header>
+      <p class="lead">3~5과목 핵심 주제를 개념·도해·예상문제로 정리했습니다. 1·2과목은 중간고사 범위 <b>${SCOPE.length}개 항목</b>입니다.</p>
+      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/cards">암기카드</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
-      <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})</div></div><div class="card"><div class="n">${QUIZ.length}</div><div class="l">문제 은행</div></div><div class="card"><div class="n">${state.answered ? rate + '%' : '–'}</div><div class="l">누적 정답률</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
+      <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})${state.answered ? ` · 정답률 ${rate}%` : ''}</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
       <h2 class="plain">기말 자주 나오는 주제 (3~5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
       ${ytCards()}
-      <h2 class="plain">교수님 강조 항목 (1·2과목)</h2><ul class="quick">${hot.map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
-      <div class="books">${SJS.filter(sj => sj > 2).concat(SJS.filter(sj => sj <= 2)).map(book).join('')}</div>
-      <div class="callout warn"><b>참고</b>문제 은행은 기출 유형을 바탕으로 만든 예상문제입니다. 교수님이 언급하신 문항(영어 문제, 정렬 복잡도, 디자인 패턴 5문항)만 실제 출제 문항이며, 용어는 수업 자료와 대조해 확인하세요.</div>`;
+      <div class="books">${SJS.filter(sj => sj > 2).map(book).join('')}</div>
+      <details class="mid"><summary>중간고사 범위 (1·2과목) — 교수님 강조 항목과 목차</summary>
+        <h2 class="plain">교수님 강조 항목</h2><ul class="quick">${hot.map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
+        <div class="books">${SJS.filter(sj => sj <= 2).map(book).join('')}</div></details>
+      <p class="note-s">문제 은행은 기출 유형을 바탕으로 만든 예상문제입니다. 용어는 수업 자료와 대조해 확인하세요.</p>`;
   }
 
   /* ───── 추천 유튜브 강의 (링크만, 임베드 없음) — 제목·채널은 oEmbed로 확인한 값 ───── */
