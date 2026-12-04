@@ -647,6 +647,38 @@ body.ask-on .ask{display:block}
 .upd{max-width:min(520px,92vw);border:1px solid var(--accent);border-radius:14px;background:var(--bg);color:var(--text);padding:22px 26px}
 .upd::backdrop{background:rgba(0,0,0,.55)}
 .upd h2{margin:0 0 6px;font-size:19px}
-.upd h3{margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.upd h3{margin:16px 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.upd h3 span{font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap}
+.upd{max-height:85vh;overflow:auto}
 .upd ul{margin:0;padding-left:20px;line-height:1.7}
 .upd form{margin-top:18px;text-align:right}
+
+/* 휴대폰 (아이폰·갤럭시): 상단 메뉴를 하단 탭 바로, iOS 입력 확대 방지, 노치 안전 영역 */
+@media (max-width:560px){
+  .top{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  #glBtn{display:none}
+  .top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}  /* backdrop-filter가 있으면 하단 탭 바(fixed)가 헤더 안에 갇힘 */
+  .topnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;margin:0;gap:0;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:2px 2px calc(2px + env(safe-area-inset-bottom))}
+  .topnav a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 2px;font-size:11.5px;line-height:1.2;word-break:keep-all}
+  .topnav a.on{color:var(--accent);background:transparent;font-weight:700}
+  .page{padding-bottom:110px}
+  .foot{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  input,select,textarea,.search input{font-size:16px}
+  select{min-height:40px}
+  .btn{min-height:40px}
+  .nav-i,.grp>summary{min-height:40px}
+  .upd{padding:18px 18px 14px}
+  .upd form .btn{width:100%;justify-content:center}
+  #side{height:calc(100dvh - var(--top-h));padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+
+/* 큰 모니터(27~32인치): 본문 폭을 넓혀 양옆 빈 공간을 줄임 */
+@media (min-width:1600px){
+  .page{grid-template-columns:minmax(0,1000px) 240px;max-width:1400px;gap:64px}
+  .page.solo{grid-template-columns:minmax(0,1240px)}
+  .hero .lead{max-width:48em}
+}
+@media (min-width:2100px){
+  .page{grid-template-columns:minmax(0,1160px) 260px;max-width:1600px}
+  .page.solo{grid-template-columns:minmax(0,1440px)}
+}
