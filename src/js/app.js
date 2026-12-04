@@ -520,26 +520,28 @@
     try { localStorage.setItem('eip-theme', root.dataset.theme); } catch (e) { /* 무시 */ }
   };
   $('#searchForm').onsubmit = e => { e.preventDefault(); location.hash = '#/search?q=' + encodeURIComponent($('#search').value); };
+  if (matchMedia('(max-width:560px)').matches) $('#search').placeholder = '검색';
   route();
 
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
-    { v: 3, date: '2026-12-04', items: ['3~5과목 학습 페이지에 도해(그림) 추가', '보안 강화: 콘텐츠 보안 정책(CSP) 적용, 주소 입력값 이스케이프', '페이지 하단에 저작권 표시', '왼쪽 목차를 과목별로 접기 (기본: 3~5과목 펼침), 홈에 기말 자주 나오는 주제', '오른쪽 "이 페이지" 목차가 비던 페이지 수정, 문제 범위에 과목별 문항 수 표시', '오류가 나도 빈 화면 대신 안내 표시, 저장된 학습 기록이 손상돼도 정상 동작'] },
-    { v: 2, date: '2026-12-04', items: ['3과목 데이터베이스 구축 · 4과목 프로그래밍 언어 활용 · 5과목 정보시스템 구축 관리 학습 페이지 47개 추가', '<b>기말 문제</b> 탭 신설: 3~5과목 예상문제 444문항, 과목별 모의고사(총 30문항)', '기존 문제풀이는 <b>중간 문제</b>(1·2과목) 탭으로 분리', '핵심 요약에 3~5과목 암기 요령 18개 추가'] },
+    { v: 4, date: '2026-12-04', title: '휴대폰 · 큰 모니터 화면 개선', items: ['아이폰·갤럭시 등 휴대폰에서 하단 탭 바로 기말 문제·암기카드 등에 바로 이동', '입력칸을 눌러도 화면이 확대되지 않게 조정, 버튼 터치 영역 확대', '27~32인치 큰 모니터에서 본문 폭을 넓혀 양옆 빈 공간 줄임', '업데이트 알림에 업데이트별 제목 표시'] },
+    { v: 3, date: '2026-12-04', title: '도해 · 보안 · 화면 개선', items: ['3~5과목 학습 페이지에 도해(그림) 추가', '보안 강화: 콘텐츠 보안 정책(CSP) 적용, 주소 입력값 이스케이프', '페이지 하단에 저작권 표시', '왼쪽 목차를 과목별로 접기 (기본: 3~5과목 펼침), 홈에 기말 자주 나오는 주제', '오른쪽 "이 페이지" 목차가 비던 페이지 수정, 문제 범위에 과목별 문항 수 표시', '오류가 나도 빈 화면 대신 안내 표시, 저장된 학습 기록이 손상돼도 정상 동작'] },
+    { v: 2, date: '2026-12-04', title: '3~5과목 추가 · 기말 문제 탭', items: ['3과목 데이터베이스 구축 · 4과목 프로그래밍 언어 활용 · 5과목 정보시스템 구축 관리 학습 페이지 47개 추가', '<b>기말 문제</b> 탭 신설: 3~5과목 예상문제 444문항, 과목별 모의고사(총 30문항)', '기존 문제풀이는 <b>중간 문제</b>(1·2과목) 탭으로 분리', '핵심 요약에 3~5과목 암기 요령 18개 추가'] },
   ];
   (function showUpdates() {
     let seen = 0;
     try { seen = +localStorage.getItem('eip-upd') || 0; } catch (e) { return; }
-    const news = UPDATES.filter(u => u.v > seen);
+    const news = UPDATES.filter(u => u.v > seen).slice(0, 3);  // 오래 안 온 사람에게도 최근 3개만
     if (!news.length || typeof HTMLDialogElement !== 'function') return;
     const d = document.createElement('dialog');
     d.className = 'upd';
     d.setAttribute('aria-labelledby', 'updT');
-    d.innerHTML = `<h2 id="updT">이런 게 업데이트되었습니다!</h2>${news.map(u => `<h3>${u.date}</h3><ul>${u.items.map(x => `<li>${x}</li>`).join('')}</ul>`).join('')}<form method="dialog"><button class="btn pri" autofocus>확인</button></form>`;
+    d.innerHTML = `<h2 id="updT">이런 게 업데이트되었습니다!</h2>${news.map(u => `<h3><b>${u.title}</b><span>${u.date}</span></h3><ul>${u.items.map(x => `<li>${x}</li>`).join('')}</ul>`).join('')}<form method="dialog"><button class="btn pri" autofocus>확인</button></form>`;
     d.addEventListener('close', () => { try { localStorage.setItem('eip-upd', String(UPDATES[0].v)); } catch (e) { /* 무시 */ } d.remove(); });
     d.addEventListener('click', e => { if (e.target === d) d.close(); });  // 바깥 클릭으로 닫기
     document.body.appendChild(d);
-    try { d.showModal(); } catch (e) { d.remove(); }
+    try { d.showModal(); d.scrollTop = 0; } catch (e) { d.remove(); }  // 확인 버튼 autofocus로 맨 아래로 스크롤되는 것 되돌림
   })();
 })();

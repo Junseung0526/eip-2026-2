@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- 인라인 스크립트를 바꾸면 sha256 값도 다시 계산해야 함 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P9FHHXJhlUE7e7rU/da83lS9EpFcGiOgmtCoxk5Dy9E='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -36,13 +36,13 @@
   <button id="menuBtn" class="icon-btn" aria-label="목차 열기">☰</button>
   <a class="brand" href="#/">정보처리기사 <b>학습 노트</b></a>
   <form id="searchForm" class="search" role="search"><input id="search" type="search" placeholder="검색 (싱글톤, 결합도, IPSec …)" autocomplete="off"><kbd>/</kbd></form>
-  <nav class="topnav">
-    <a href="#/scope">범위</a>
-    <a href="#/quiz">중간 문제</a>
+  <nav class="topnav" aria-label="주요 메뉴">
     <a href="#/final">기말 문제</a>
+    <a href="#/quiz">중간 문제</a>
     <a href="#/past">기출</a>
     <a href="#/cards">암기카드</a>
     <a href="#/cheat">핵심 요약</a>
+    <a href="#/scope">범위</a>
   </nav>
   <button id="glBtn" class="gl-btn" type="button" aria-label="영어 병기"></button>
   <button id="themeBtn" class="icon-btn" aria-label="테마 전환" title="다크/라이트 전환">◐</button>
