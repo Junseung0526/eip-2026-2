@@ -109,9 +109,114 @@
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
       <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})</div></div><div class="card"><div class="n">${QUIZ.length}</div><div class="l">문제 은행</div></div><div class="card"><div class="n">${state.answered ? rate + '%' : '–'}</div><div class="l">누적 정답률</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
       <h2 class="plain">기말 자주 나오는 주제 (3~5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
+      ${ytCards()}
       <h2 class="plain">교수님 강조 항목 (1·2과목)</h2><ul class="quick">${hot.map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
       <div class="books">${SJS.filter(sj => sj > 2).concat(SJS.filter(sj => sj <= 2)).map(book).join('')}</div>
       <div class="callout warn"><b>참고</b>문제 은행은 기출 유형을 바탕으로 만든 예상문제입니다. 교수님이 언급하신 문항(영어 문제, 정렬 복잡도, 디자인 패턴 5문항)만 실제 출제 문항이며, 용어는 수업 자료와 대조해 확인하세요.</div>`;
+  }
+
+  /* ───── 추천 유튜브 강의 (링크만, 임베드 없음) — 제목·채널은 oEmbed로 확인한 값 ───── */
+  const YT = [
+    ['3과목', 'JxuLMGJONfE', '', '3과목 데이터베이스 구축 30분 벼락치기', '해커스자격증'],
+    ['3과목', 'KLj1U03HCNI', '', '절대족보 핵심이론 3과목 (데이터베이스 구축)', '이기적 영진닷컴'],
+    ['3과목', '3UhMXtz8Xbg', '', 'DB 특강 — 정규화 정리', '흥달쌤'],
+    ['3과목', '2aqz4x2dkjA', '', '정규화 과정', '시나공'],
+    ['3과목', '10LzVUUqiDY', '', 'DB 특강 — SQL 기본 문법', '흥달쌤'],
+    ['3과목', 'cnH4jLr-8G0', '', 'SQL', '시나공'],
+    ['4과목', 'W5UyQK1UoiE', '', '4과목 프로그래밍 언어 활용 30분 벼락치기', '해커스자격증'],
+    ['4과목', 'Oxjmb9rAsn8', '', '절대족보 핵심이론 4과목 (프로그래밍 언어 활용)', '이기적 영진닷컴'],
+    ['4과목', 'Lj0EszeZo2A', 'PLniy99c_7ZfrVN_3-mhDUfTLxggLW23l7', 'C언어 특강 (재생목록)', '흥달쌤'],
+    ['4과목', 'vPDQ4BpfymI', '', '서브넷 · 서브넷 마스크 특강', '흥달쌤'],
+    ['4과목', 'VqztaboZUI0', '', '프로세스 스케줄링 — HRN', '흥달쌤'],
+    ['4과목', '3gyCZpqi6OM', '', '프로세스 스케줄링 — FCFS', '흥달쌤'],
+    ['4과목', 'qEgXhnujBA8', '', '페이지 교체 알고리즘 — FIFO', '흥달쌤'],
+    ['4과목', '9CCAK-N8Nwg', '', '페이지 교체 알고리즘 — LRU', '흥달쌤'],
+    ['4과목', '66lp--WeGpc', '', '5분 특강 — OSI 7계층', '흥달쌤'],
+    ['4과목', 'w903b3QLkrQ', '', 'Q&A — OSI 7계층', '흥달쌤'],
+    ['5과목', 'CZaHIHj1uTs', '', '5과목 정보시스템 구축 관리 30분 벼락치기', '해커스자격증'],
+    ['5과목', 'LC3TWc_j6n4', '', '절대족보 핵심이론 5과목 (정보 시스템 구축 관리)', '이기적 영진닷컴'],
+    ['5과목', 'nS1FF_3cF0E', '', 'COCOMO 모형 개요', '시나공'],
+    ['5과목', 'bMpL2xOpOog', '', '암호화 알고리즘', '이기적 영진닷컴'],
+    ['5과목', 'wFLTPPDHSYU', '', '올인원 5-3-3 암호 기술', '이기적 영진닷컴'],
+    ['5과목', 'uXDwVZlAFaE', '', '올인원 5-3-1 보안 공격 및 예방', '이기적 영진닷컴'],
+    ['5과목', '3fPg1qC_6bE', '', '보안 관련 용어', '시나공'],
+    ['5과목', 'nu8iUJUqkcM', '', '네트워크 침해 공격 관련 용어', '시나공'],
+    ['전 과목', 'b4pD7-pcbbo', 'PLniy99c_7ZfpURYCmquts3lQYWzFAIxod', '정보처리 필기 특강 (재생목록)', '흥달쌤'],
+    ['전 과목', 'zpwuKWQnFAs', 'PLniy99c_7ZfoK3yxInpzddmVM-ncK6Tdl', '정보처리기사 필기 기출해설 (재생목록)', '흥달쌤'],
+    ['전 과목', 'm9mVagWziO4', 'PLpYNFXUfkvDp1K-K7itQo2oKmq1KBVWJp', '2025 시나공 필기 기출문제집 해설 (재생목록)', '시나공'],
+    ['전 과목', 'mAngwbea1Sw', '', '필기 전범위 빠른 요약', '해커스자격증'],
+    ['전 과목', '1c2uwIj3diA', 'PLpYNFXUfkvDoCJvHfOAG9WPdrM3bpra-m', '2026 시나공 필기 총정리 (재생목록)', '시나공'],
+    ['전 과목', 'bKaHDEkfPdw', 'PLpYNFXUfkvDqcRj4B7p43HPIXpCjcm8kk', '2026 시나공 필기 기본서 (재생목록)', '시나공'],
+    ['전 과목', 'qYw6zn4H_F4', 'PL6i7rGeEmTvoea5d4Xr_Awhi_ES5GvkBA', '필기+실기 올인원 2026 (재생목록)', '이기적 영진닷컴'],
+    ['전 과목', 'pj2pE5P81Ac', 'PL7Nlq9zvCybz-81BOPWI2Cp_N4vTNNsIH', '핵심요약 특강 (재생목록)', '해커스자격증'],
+    ['전 과목', 'Zdh-hV2hPAQ', '', '자면서도 외우는 정처기 필수 용어 연속듣기', '해커스자격증'],
+  ];
+  const ytCards = () => `<div class="yt-head"><h2 class="plain">기말 추천 강의 (유튜브)</h2><button type="button" class="btn sm yt-more" aria-expanded="false">전체 보기 (${YT.length})</button></div><p class="en">계속 흘러갑니다 · 마우스를 올리면 멈추고 소리 없이 미리보기 · 누르면 바로 재생</p><div class="yt-wrap"><button type="button" class="yt-nav prev" aria-label="이전 강의">‹</button><div class="yt" tabindex="0" aria-label="추천 강의 목록 (옆으로 넘기기)">${YT.map(([tag, id, list, title, ch]) =>
+    `<a class="yt-c" data-v="${id}" data-l="${list}" href="https://www.youtube.com/${list ? `playlist?list=${list}` : `watch?v=${id}`}" target="_blank" rel="noopener noreferrer"><span class="yt-th"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" width="320" height="180"></span><span class="yt-t"><span class="chip">${tag}</span>${list ? '<span class="chip e">재생목록</span>' : ''}<b>${esc(title)}</b><small>${esc(ch)}</small></span></a>`).join('')}</div><button type="button" class="yt-nav next" aria-label="다음 강의">›</button></div>`;
+  // 한 줄 자동 넘김(마우스·포커스가 있으면 멈춤) + 마우스를 올리면 0.6초 뒤 소리 없이 미리보기
+  function initYt() {
+    const box = $('.yt'); if (!box) return;
+    const wrap = box.parentElement, more = $('.yt-more');
+    // 끊김 없이 돌도록 카드를 한 벌 더 붙임(복제본은 보조기기·탭 이동에서 제외)
+    $$('.yt-c', box).forEach(c => { const k = c.cloneNode(true); k.classList.add('dup'); k.setAttribute('aria-hidden', 'true'); k.tabIndex = -1; box.appendChild(k); });
+    const half = () => box.scrollWidth / 2;
+    const step = dir => { const w = box.querySelector('.yt-c').offsetWidth + 14; let x = box.scrollLeft + dir * w;
+      if (x < 0) x += half(); box.scrollTo({ left: x % half(), behavior: 'smooth' }); };
+    $('.yt-nav.prev').onclick = () => step(-1); $('.yt-nav.next').onclick = () => step(1);
+    let hold = false, pos = 0, last = 0, pop = null, timer = null;  // pop: 떠 있는 미리보기 창
+    ['mouseenter', 'focusin', 'touchstart'].forEach(e => wrap.addEventListener(e, () => { hold = true; }, { passive: true }));
+    ['mouseleave', 'focusout', 'touchend'].forEach(e => wrap.addEventListener(e, () => { hold = false; pos = box.scrollLeft; }, { passive: true }));
+    more.onclick = () => { const open = wrap.classList.toggle('open'); more.setAttribute('aria-expanded', open); more.textContent = open ? '접기' : `전체 보기 (${YT.length})`; if (!open) { box.scrollLeft = pos = 0; } };
+    const tick = now => {
+      if (!box.isConnected) return;  // 다른 페이지로 이동하면 멈춤
+      const dt = last ? Math.min(now - last, 50) : 0; last = now;
+      if (!hold && !pop && !document.hidden && !wrap.classList.contains('open')) { pos = (pos + dt * 0.04) % half(); box.scrollLeft = pos; }  // 초당 40px
+      requestAnimationFrame(tick);
+    };
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tick);
+    // 카드 누르면 모달 플레이어 (Ctrl/⌘ 클릭·가운데 클릭은 원래대로 새 탭)
+    const embed = (c, auto) => `https://www.youtube-nocookie.com/embed/${c.dataset.l ? 'videoseries?list=' + c.dataset.l + '&' : c.dataset.v + '?'}${auto}playsinline=1&rel=0&modestbranding=1`;
+    box.addEventListener('click', e => {
+      const c = e.target.closest('.yt-c'); if (!c || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault(); openModal(c);
+    });
+    function openModal(c) {
+      const d = document.createElement('dialog'); d.className = 'yt-modal'; d.setAttribute('aria-label', c.querySelector('b').textContent);
+      d.innerHTML = `<div class="yt-mh"><b>${esc(c.querySelector('b').textContent)}</b><a class="btn sm" href="${c.href}" target="_blank" rel="noopener noreferrer">유튜브에서 보기</a><button type="button" class="gl-x" aria-label="닫기">✕</button></div><div class="yt-mv"><iframe src="${embed(c, 'autoplay=1&')}" title="${esc(c.querySelector('b').textContent)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+      d.querySelector('.gl-x').onclick = () => d.close();
+      d.addEventListener('click', ev => { if (ev.target === d) d.close(); });  // 바깥 클릭으로 닫기
+      d.addEventListener('close', () => d.remove());  // 닫으면 재생도 멈춤
+      document.body.appendChild(d); hold = true;
+      try { d.showModal(); } catch (err) { d.remove(); window.open(c.href, '_blank', 'noopener'); }
+      d.addEventListener('close', () => { hold = false; });
+    }
+    if (!matchMedia('(hover: hover)').matches) return;  // 터치 기기는 미리보기 없음
+    // 마우스를 올리면 카드 위로 큰 미리보기 창이 '뿅' 튀어나옴 (목록 밖에 띄워서 잘리지 않음)
+    timer = null;
+    const closePop = () => { clearTimeout(timer); if (!pop) return; const p = pop; pop = null; p.classList.remove('on'); setTimeout(() => p.remove(), 220); hold = wrap.matches(':hover'); };
+    const showPop = c => {
+      closePop();
+      const r = c.getBoundingClientRect(), W = Math.min(560, innerWidth - 32), H = W * 9 / 16 + 64;
+      const left = Math.max(16, Math.min(r.left + r.width / 2 - W / 2, innerWidth - W - 16)), top = Math.max(60, Math.min(r.top + r.height / 2 - H / 2, innerHeight - H - 16));
+      const p = pop = document.createElement('div');
+      p.y0 = scrollY;
+      p.className = 'yt-pop'; p.setAttribute('aria-hidden', 'true');
+      p.style.cssText = `left:${left}px;top:${top}px;width:${W}px;transform-origin:${r.left + r.width / 2 - left}px ${r.top + r.height / 2 - top}px`;
+      p.innerHTML = `<div class="yt-pv"><img src="https://i.ytimg.com/vi/${c.dataset.v}/hqdefault.jpg" alt=""><iframe src="${embed(c, 'autoplay=1&mute=1&controls=0&')}" title="미리보기" tabindex="-1" allow="autoplay; encrypted-media"></iframe></div><div class="yt-pt">${c.querySelector('.yt-t').innerHTML}<span class="yt-hint">눌러서 재생 ▶</span></div>`;
+      const f = p.querySelector('iframe'); f.onload = () => setTimeout(() => f.classList.add('on'), 450);
+      p.addEventListener('mouseleave', closePop);
+      p.addEventListener('click', () => { closePop(); openModal(c); });
+      document.body.appendChild(p);
+      requestAnimationFrame(() => p.classList.add('on'));
+    };
+    $$('.yt-c', box).forEach(c => {
+      c.addEventListener('mouseenter', () => { clearTimeout(timer); timer = setTimeout(() => showPop(c), 380); });
+      c.addEventListener('mouseleave', e => { clearTimeout(timer); if (pop && !pop.contains(e.relatedTarget)) closePop(); });
+    });
+    const onScroll = () => { if (pop && Math.abs(scrollY - pop.y0) > 40) closePop(); };  // 페이지를 실제로 스크롤할 때만 닫음
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const stop = new MutationObserver(() => { if (!box.isConnected) { closePop(); stop.disconnect(); window.removeEventListener('scroll', onScroll); } });
+    stop.observe(main, { childList: true });
   }
 
   /* ───── 학습 페이지 ───── */
@@ -518,7 +623,7 @@
     else if (a === 'cards') { const r = pageCards(params); html = r.html; after = () => initCards(r.deck); }
     else if (a === 'cheat') html = pageCheat();
     else if (a === 'search') html = pageSearch(params.get('q') || '');
-    else html = pageHome();
+    else { html = pageHome(); after = initYt; }
     const y = window.scrollY;
     main.innerHTML = a === 't' ? `<div class="page">${html}</div>` : `<div class="page solo"><article class="article">${html}</article></div>`;
     wrapCallouts();
@@ -547,6 +652,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 7, date: '2026-12-04', title: '기말 추천 강의 (유튜브)', items: ['홈에 3~5과목 추천 유튜브 강의 33개 — 한 줄로 계속 흘러가고 "전체 보기"로 펼치기', '마우스를 올리면 큰 미리보기가 튀어나오고, 누르면 페이지 안에서 바로 재생'] },
     { v: 6, date: '2026-12-04', title: 'Safari 도해 글자 정렬', items: ['맥·아이폰 Safari에서 도해 글자가 도형 위쪽으로 치우치던 문제 수정'] },
     { v: 5, date: '2026-12-04', title: '기말 D-day · 오늘의 학습', items: ['상단 바와 홈에 기말(12/21 월 09:00) D-day 표시', '홈에 오늘 푼 문제 수와 연속 학습일 표시'] },
     { v: 4, date: '2026-12-04', title: '휴대폰 · 큰 모니터 화면 개선', items: ['아이폰·갤럭시 등 휴대폰에서 하단 탭 바로 기말 문제·암기카드 등에 바로 이동', '입력칸을 눌러도 화면이 확대되지 않게 조정, 버튼 터치 영역 확대', '27~32인치 큰 모니터에서 본문 폭을 넓혀 양옆 빈 공간 줄임', '업데이트 알림에 업데이트별 제목 표시'] },
