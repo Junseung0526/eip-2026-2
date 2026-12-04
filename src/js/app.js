@@ -20,10 +20,10 @@
 
   /* ───── 상태 저장 (localStorage 불가 환경 대비) ───── */
   const KEY = 'eip-state-v1';
-  let state = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {} };
+  let state = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {}, days: {} };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 무시 */ }
   // 저장값이 손상돼도 앱이 멈추지 않게 각 항목의 형태를 기본값 기준으로 맞춤
-  { const D = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {} };
+  { const D = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {}, days: {} };
     Object.keys(D).forEach(k => { const v = state[k], d = D[k];
       if (Array.isArray(d) ? !Array.isArray(v) : typeof d === 'number' ? !Number.isFinite(v) : (!v || typeof v !== 'object' || Array.isArray(v))) state[k] = d; }); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ } };
@@ -39,6 +39,25 @@
 
   /* 그림 로드 실패 → 안내 문구 (CSP가 인라인 onerror를 막으므로 캡처 단계에서 처리) */
   document.addEventListener('error', e => { const t = e.target; if (t.classList && t.classList.contains('q-img')) t.replaceWith(Object.assign(document.createElement('p'), { className: 'en', textContent: '(그림 파일 없음 — PDF로 추출 스크립트를 다시 실행하세요)' })); }, true);
+
+  /* ───── 기말 D-day · 오늘 푼 문제 · 연속 학습일 ───── */
+  const EXAM = new Date('2026-12-21T09:00:00+09:00');
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;  // 기기 시간대 기준 날짜
+  function ddayText(now = new Date()) {
+    const ms = EXAM - now;
+    if (ms <= 0) return '시험 시작!';
+    const mid = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const days = Math.round((mid(EXAM) - mid(now)) / 864e5);
+    return days > 0 ? `D-${days}` : `D-day · ${Math.ceil(ms / 36e5)}시간 전`;
+  }
+  function streak(now = new Date()) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!state.days[dayKey(d)]) d.setDate(d.getDate() - 1);  // 오늘 아직 안 풀었으면 어제부터 셈
+    let n = 0;
+    while (state.days[dayKey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  console.assert(ddayText(new Date('2026-12-20T23:00:00+09:00')).startsWith('D-') && ddayText(new Date('2026-12-21T10:00:00+09:00')) === '시험 시작!', 'ddayText');
 
   /* ───── 도해 마운트 ───── */
   function mountDiagrams(root) {
@@ -88,7 +107,7 @@
       <p class="lead">교수님이 지정한 1·2과목 <b>${SCOPE.length}개 항목</b>과 3~5과목 핵심 주제를 개념 설명, 도해, 시뮬레이터, 예상문제로 정리했습니다. 왼쪽 목차에서 장별로 읽거나 아래 목차에서 바로 이동할 수 있습니다.</p>
       <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}">${done ? '이어서 학습' : '처음부터 학습'} — ${NUM[next.id]} ${esc(next.title)}</a>` : ''}<a class="btn" href="#/scope">시험 범위 체크리스트</a><a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/quiz">중간 문제풀이</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
-      <div class="stat"><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})</div></div><div class="card"><div class="n">${QUIZ.length}</div><div class="l">문제 은행</div></div><div class="card"><div class="n">${state.answered ? rate + '%' : '–'}</div><div class="l">누적 정답률</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
+      <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})</div></div><div class="card"><div class="n">${QUIZ.length}</div><div class="l">문제 은행</div></div><div class="card"><div class="n">${state.answered ? rate + '%' : '–'}</div><div class="l">누적 정답률</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
       <h2 class="plain">기말 자주 나오는 주제 (3~5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
       <h2 class="plain">교수님 강조 항목 (1·2과목)</h2><ul class="quick">${hot.map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
       <div class="books">${SJS.filter(sj => sj > 2).concat(SJS.filter(sj => sj <= 2)).map(book).join('')}</div>
@@ -207,6 +226,7 @@
         if (right) ok++; else wrongs.push(q);
         const note = past ? 'pastWrong' : 'wrong';  // 기출과 예상문제 오답 노트는 따로 저장
         if (!past) { state.answered++; if (right) state.correct++; }
+        state.days[dayKey()] = (state.days[dayKey()] || 0) + 1;  // 오늘 푼 문제 수(기출 포함)
         const wid = q.wid || q.id;
         if (past && !state.pastDone.includes(wid)) state.pastDone.push(wid);
         if (right) state[note] = state[note].filter(w => w !== wid);
@@ -520,12 +540,14 @@
     try { localStorage.setItem('eip-theme', root.dataset.theme); } catch (e) { /* 무시 */ }
   };
   $('#searchForm').onsubmit = e => { e.preventDefault(); location.hash = '#/search?q=' + encodeURIComponent($('#search').value); };
+  $('.brand').insertAdjacentHTML('afterend', `<a class="dday" href="#/final" title="기말 12월 21일(월) 오전 9시">${ddayText()}</a>`);
   if (matchMedia('(max-width:560px)').matches) $('#search').placeholder = '검색';
   route();
 
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 5, date: '2026-12-04', title: '기말 D-day · 오늘의 학습', items: ['상단 바와 홈에 기말(12/21 월 09:00) D-day 표시', '홈에 오늘 푼 문제 수와 연속 학습일 표시'] },
     { v: 4, date: '2026-12-04', title: '휴대폰 · 큰 모니터 화면 개선', items: ['아이폰·갤럭시 등 휴대폰에서 하단 탭 바로 기말 문제·암기카드 등에 바로 이동', '입력칸을 눌러도 화면이 확대되지 않게 조정, 버튼 터치 영역 확대', '27~32인치 큰 모니터에서 본문 폭을 넓혀 양옆 빈 공간 줄임', '업데이트 알림에 업데이트별 제목 표시'] },
     { v: 3, date: '2026-12-04', title: '도해 · 보안 · 화면 개선', items: ['3~5과목 학습 페이지에 도해(그림) 추가', '보안 강화: 콘텐츠 보안 정책(CSP) 적용, 주소 입력값 이스케이프', '페이지 하단에 저작권 표시', '왼쪽 목차를 과목별로 접기 (기본: 3~5과목 펼침), 홈에 기말 자주 나오는 주제', '오른쪽 "이 페이지" 목차가 비던 페이지 수정, 문제 범위에 과목별 문항 수 표시', '오류가 나도 빈 화면 대신 안내 표시, 저장된 학습 기록이 손상돼도 정상 동작'] },
     { v: 2, date: '2026-12-04', title: '3~5과목 추가 · 기말 문제 탭', items: ['3과목 데이터베이스 구축 · 4과목 프로그래밍 언어 활용 · 5과목 정보시스템 구축 관리 학습 페이지 47개 추가', '<b>기말 문제</b> 탭 신설: 3~5과목 예상문제 444문항, 과목별 모의고사(총 30문항)', '기존 문제풀이는 <b>중간 문제</b>(1·2과목) 탭으로 분리', '핵심 요약에 3~5과목 암기 요령 18개 추가'] },
