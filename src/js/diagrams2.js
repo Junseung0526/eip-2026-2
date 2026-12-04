@@ -127,7 +127,7 @@
     ];
     let s = '';
     lines.forEach((ln, i) => {
-      s += `<text x="24" y="${34 + i * 32}" class="t mono" style="font-size:16.5px;white-space:pre" xml:space="preserve">` + ln.map(([t, c]) => `<tspan${c ? ` class="${c}"` : ''}>${S.esc(t)}</tspan>`).join('') + '</text>';
+      s += `<text x="24" y="${34 + i * 32}" dy="0.35em" class="t mono" style="font-size:16.5px;white-space:pre" xml:space="preserve">` + ln.map(([t, c]) => `<tspan${c ? ` class="${c}"` : ''}>${S.esc(t)}</tspan>`).join('') + '</text>';
     });
     s += `<rect x="8" y="8" width="520" height="232" rx="10" class="bx n"/>`;
     const note = [[1, 'a', '속성(Key): 반드시 큰따옴표 문자열'], [1, 'b', '값(Value): 문자열 "…"'], [2, 'c', '값: 숫자(number)'], [3, 'd', '값: 불리언(true / false)'], [4, 'c', '값: 배열 [ … ] (순서 있는 목록)'], [5, 'a', '값: 객체 { … } (중첩 가능)'], [5, 'e', '값: null (값 없음)']];
@@ -228,7 +228,7 @@
     s += P('M196,252 C196,282 130,282 104,250', { end: 'arr' });
     Object.entries(nd).forEach(([k, [x, y]]) => s += C(x, y, r, { c: [2, 5].includes(+k) ? 'c' : 'a' }) + T(x, y, k, { b: true }));
     const code = ['1  read(x)', '2  if (x > 0)', '3      a = 1', '   else', '4      a = 2', '5  while (a < 10)', '6      a = a * 2', '7  print(a)'];
-    code.forEach((l, i) => s += `<text x="330" y="${34 + i * 24}" class="t mono" style="font-size:14.5px;white-space:pre" xml:space="preserve">${S.esc(l)}</text>`);
+    code.forEach((l, i) => s += `<text x="330" y="${34 + i * 24}" dy="0.35em" class="t mono" style="font-size:14.5px;white-space:pre" xml:space="preserve">${S.esc(l)}</text>`);
     s += T(520, 56, 'V(G) = E − N + 2 = 8 − 7 + 2 = 3', { a: 'start', b: true, c: 'd', s: 14 });
     s += T(520, 112, '= 조건(분기) 노드 수 + 1 = 2 + 1 = 3\n= 폐영역(바깥 포함) 수 = 3\n→ 독립 경로 3개 = 최소 테스트 케이스 수', { a: 'start', s: 12.5, lh: 19 });
     s += T(520, 196, '기본 경로 (Basis Path)', { a: 'start', b: true, s: 13 });

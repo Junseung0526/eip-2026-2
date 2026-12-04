@@ -182,7 +182,7 @@ input[type=range]{accent-color:var(--accent)}
 
 /* SVG */
 svg.dg{display:block;width:100%;height:auto;max-width:100%;margin:0 auto}
-svg.dg text.t{fill:var(--text);font-size:13px;dominant-baseline:central;font-family:var(--sans)}
+svg.dg text.t{fill:var(--text);font-size:13px;font-family:var(--sans)}
 svg.dg text.t.m{fill:var(--muted)}
 svg.dg text.t.mono{font-family:var(--mono)}
 svg.dg .bx{fill:var(--card);stroke:var(--line-strong);stroke-width:1.2}
@@ -413,7 +413,7 @@ html[data-gl="off"] .th .en{display:none}
 
 /* SVG */
 svg.dg{display:block;width:100%;height:auto;max-width:100%;margin:0 auto}
-svg.dg text.t{fill:var(--text);font-size:13px;dominant-baseline:central;font-family:var(--sans)}
+svg.dg text.t{fill:var(--text);font-size:13px;font-family:var(--sans)}
 svg.dg text.t.m{fill:var(--muted)}
 svg.dg text.t.mono{font-family:var(--mono)}
 svg.dg .bx{fill:var(--card);stroke:var(--line-strong);stroke-width:1.2}
