@@ -682,3 +682,9 @@ body.ask-on .ask{display:block}
   .page{grid-template-columns:minmax(0,1160px) 260px;max-width:1600px}
   .page.solo{grid-template-columns:minmax(0,1440px)}
 }
+
+/* 기말 D-day */
+.dday{flex:none;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.dday:hover{text-decoration:none;filter:brightness(1.1)}
+.stat .card.hl{border-color:var(--accent)}
+.stat .card.hl .n{color:var(--accent)}
