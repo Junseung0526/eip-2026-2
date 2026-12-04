@@ -12,7 +12,7 @@ ctx.document = { createElement: () => ({}) };
 // interactive.js 는 DOM 의존 함수 정의만 하므로 로드 가능
 load('js/interactive.js');
 load('js/labs.js');
-['js/data/subject1.js', 'js/data/subject1b.js', 'js/data/subject2.js', 'js/data/subject2b.js', 'js/data/scope.js', 'js/data/quiz.js'].forEach(load);
+['js/data/subject1.js', 'js/data/subject1b.js', 'js/data/subject2.js', 'js/data/subject2b.js', 'js/data/subject3.js', 'js/data/subject4.js', 'js/data/subject5.js', 'js/data/scope.js', 'js/data/quiz.js', 'js/data/quiz3.js', 'js/data/quiz4.js', 'js/data/quiz5.js'].forEach(load);
 
 const { TOPICS, QUIZ, SCOPE, PATTERNS } = ctx;
 const ids = new Set(TOPICS.map(t => t.id));

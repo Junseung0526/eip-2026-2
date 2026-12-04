@@ -7,12 +7,13 @@
   const main = $('#main'), side = $('#side');
   const TOPICS = window.TOPICS, QUIZ = window.QUIZ, SCOPE = window.SCOPE;
   const byId = Object.fromEntries(TOPICS.map(t => [t.id, t]));
-  const SUBJ = { 1: '1과목 · 소프트웨어 설계', 2: '2과목 · 소프트웨어 개발' };
+  const SUBJ = { 1: '1과목 · 소프트웨어 설계', 2: '2과목 · 소프트웨어 개발', 3: '3과목 · 데이터베이스 구축', 4: '4과목 · 프로그래밍 언어 활용', 5: '5과목 · 정보시스템 구축 관리' };
+  const SJS = [1, 2, 3, 4, 5].filter(sj => TOPICS.some(t => t.subj === sj));
   const esc = S.esc;
 
   /* 장·절 번호: 과목별로 그룹=장, 그룹 내 순서=절 (예: 2.3) */
   const NUM = {}, GNUM = {};
-  [1, 2].forEach(sj => {
+  SJS.forEach(sj => {
     const l = TOPICS.filter(t => t.subj === sj), gs = [...new Set(l.map(t => t.group))];
     gs.forEach((g, gi) => { GNUM[sj + g] = gi + 1; l.filter(t => t.group === g).forEach((t, ti) => { NUM[t.id] = `${gi + 1}.${ti + 1}`; }); });
   });
@@ -48,7 +49,7 @@
   /* ───── 사이드바 ───── */
   function renderSide(cur) {
     let h = '';
-    [1, 2].forEach(sj => {
+    SJS.forEach(sj => {
       const list = TOPICS.filter(t => t.subj === sj), done = list.filter(t => state.done[t.id]).length;
       h += `<div class="subj"><span>${SUBJ[sj]}</span><span>${done}/${list.length}</span></div>`;
       [...new Set(list.map(t => t.group))].forEach(g => {
@@ -73,13 +74,13 @@
         `<div class="ch"><h3><span class="gn">${GNUM[sj + g]}</span>${g}</h3><ol>` +
         list.filter(t => t.group === g).map(t => `<li class="${state.done[t.id] ? 'done' : ''}"><a href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span>${esc(t.title)}</a></li>`).join('') + '</ol></div>').join('') + '</section>';
     };
-    return `<header class="hero"><p class="crumbs">1·2과목 중간고사 대비 · 기출 범위 2024/2 – 2025/8</p><h1>정보처리기사 학습 노트</h1>
-      <p class="lead">교수님이 지정한 <b>${SCOPE.length}개 항목</b>을 개념 설명, 도해, 시뮬레이터, 예상문제로 정리했습니다. 왼쪽 목차에서 장별로 읽거나 아래 목차에서 바로 이동할 수 있습니다.</p>
-      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}">${done ? '이어서 학습' : '처음부터 학습'} — ${NUM[next.id]} ${esc(next.title)}</a>` : ''}<a class="btn" href="#/scope">시험 범위 체크리스트</a><a class="btn" href="#/quiz">문제풀이</a></div></header>
+    return `<header class="hero"><p class="crumbs">1~5과목 · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
+      <p class="lead">교수님이 지정한 1·2과목 <b>${SCOPE.length}개 항목</b>과 3~5과목 핵심 주제를 개념 설명, 도해, 시뮬레이터, 예상문제로 정리했습니다. 왼쪽 목차에서 장별로 읽거나 아래 목차에서 바로 이동할 수 있습니다.</p>
+      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}">${done ? '이어서 학습' : '처음부터 학습'} — ${NUM[next.id]} ${esc(next.title)}</a>` : ''}<a class="btn" href="#/scope">시험 범위 체크리스트</a><a class="btn" href="#/quiz">중간 문제풀이</a><a class="btn" href="#/final">기말 문제풀이</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
       <div class="stat"><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})</div></div><div class="card"><div class="n">${QUIZ.length}</div><div class="l">문제 은행</div></div><div class="card"><div class="n">${state.answered ? rate + '%' : '–'}</div><div class="l">누적 정답률</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
       <h2 class="plain">교수님 강조 항목</h2><ul class="quick">${hot.map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
-      <div class="books">${book(1)}${book(2)}</div>
+      <div class="books">${SJS.map(book).join('')}</div>
       <div class="callout warn"><b>참고</b>문제 은행은 기출 유형을 바탕으로 만든 예상문제입니다. 교수님이 언급하신 문항(영어 문제, 정렬 복잡도, 디자인 패턴 5문항)만 실제 출제 문항이며, 용어는 수업 자료와 대조해 확인하세요.</div>`;
   }
 
@@ -93,17 +94,17 @@
     return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1>${esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
       ${t.exam ? `<div class="callout exam"><b>출제 포인트</b>${t.exam}</div>` : ''}
       ${t.body}
-      <div class="donebar">${doneBtn}${qn ? `<a class="btn" href="#/quiz?topic=${id}">이 주제 문제 (${qn})</a>` : ''}${t.cards.length ? `<a class="btn" href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div>
+      <div class="donebar">${doneBtn}${qn ? `<a class="btn" href="#/${t.subj > 2 ? 'final' : 'quiz'}?topic=${id}">이 주제 문제 (${qn})</a>` : ''}${t.cards.length ? `<a class="btn" href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div>
       <nav class="pager">${prev ? `<a href="#/t/${prev.id}"><small>이전 · ${NUM[prev.id]}</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="next" href="#/t/${next.id}"><small>다음 · ${NUM[next.id]}</small>${esc(next.title)}</a>` : ''}</nav></article>
       <aside class="rail"><nav class="toc" aria-label="이 페이지"><h4>이 페이지</h4><div id="tocList"></div></nav>
-      <div class="rail-act">${doneBtn}${qn ? `<a href="#/quiz?topic=${id}">문제 풀기 (${qn})</a>` : ''}${t.cards.length ? `<a href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div></aside>`;
+      <div class="rail-act">${doneBtn}${qn ? `<a href="#/${t.subj > 2 ? 'final' : 'quiz'}?topic=${id}">문제 풀기 (${qn})</a>` : ''}${t.cards.length ? `<a href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div></aside>`;
   }
 
   /* ───── 시험 범위 ───── */
   function pageScope() {
     const row = ([s, label, id]) => `<div class="scope-row ${state.done[id] ? 'done' : ''}"><span class="st">${state.done[id] ? '✔' : '○'}</span><a href="#/t/${id}">${esc(label)}</a></div>`;
     return `<h1>시험 범위 체크리스트</h1><p class="en">교수님이 수업 전날 지정해 준 항목 전체 — 클릭하면 해당 학습 페이지로 이동합니다.</p>
-      ${[1, 2].map(s => `<h2>${SUBJ[s]}</h2><div class="card">${SCOPE.filter(x => x[0] === s).map(row).join('')}</div>`).join('')}`;
+      ${[...new Set(SCOPE.map(x => x[0]))].map(s => `<h2>${SUBJ[s]}</h2><div class="card">${SCOPE.filter(x => x[0] === s).map(row).join('')}</div>`).join('')}`;
   }
 
   /* ───── 암기카드 ───── */
@@ -112,7 +113,7 @@
     let deck = [];
     TOPICS.forEach(t => { if (!topic || t.id === topic) t.cards.forEach((c, k) => deck.push({ id: t.id + ':' + k, t: t.id, q: c[0], a: c[1], s: t.subj })); });
     return { deck, html: `<h1>암기카드</h1><p class="en">${topic ? esc(byId[topic].title) + ' 주제' : '전체 주제'} — ${deck.length}장 · 카드를 클릭하면 뒤집힙니다 (Space: 뒤집기, ←/→ 이동)</p>
-      <div class="ctl" style="display:flex;gap:8px;flex-wrap:wrap"><span class="seg" id="cSubj"><button data-s="0" class="on">전체</button><button data-s="1">1과목</button><button data-s="2">2과목</button></span><span class="seg" id="cMode"><button data-m="all" class="on">모든 카드</button><button data-m="unk">모르는 카드만</button></span><button class="btn sm" id="cShuf">섞기</button>${topic ? '<a class="btn sm" href="#/cards">전체 보기</a>' : ''}</div>
+      <div class="ctl" style="display:flex;gap:8px;flex-wrap:wrap"><span class="seg" id="cSubj"><button data-s="0" class="on">전체</button>${SJS.map(sj => `<button data-s="${sj}">${sj}과목</button>`).join('')}</span><span class="seg" id="cMode"><button data-m="all" class="on">모든 카드</button><button data-m="unk">모르는 카드만</button></span><button class="btn sm" id="cShuf">섞기</button>${topic ? '<a class="btn sm" href="#/cards">전체 보기</a>' : ''}</div>
       <div id="cArea"></div>` };
   }
   function initCards(deck) {
@@ -139,18 +140,23 @@
   }
 
   /* ───── 퀴즈 ───── */
-  function pageQuiz(params) {
+  /* 중간(1·2과목)과 기말(3~5과목) 문제풀이를 나눔: 현재 페이지의 과목 목록 */
+  let QS = [1, 2];
+  const inQS = q => QS.includes(byId[q.t].subj);
+  function pageQuiz(params, fin) {
+    QS = SJS.filter(sj => fin ? sj > 2 : sj <= 2);
     const topic = params.get('topic');
-    const topicOpts = TOPICS.map(t => `<option value="${t.id}" ${t.id === topic ? 'selected' : ''}>${t.subj}과목 · ${esc(t.title)}</option>`).join('');
-    return `<div class="qwrap"><h1>문제풀이</h1><p class="en">보기 순서는 매번 섞입니다. 틀린 문제는 오답 노트에 자동 저장됩니다.</p>
-      <div class="callout warn"><b>교재 문제집 추천</b>이곳의 문제는 개념 확인용 예상문제입니다. 문제 풀이는 <b>교재 기출문제집 1과목·2과목</b>을 푸는 것을 더 추천합니다(교수님 권장). 풀다가 막힌 주제를 여기서 찾아 복습하세요.</div>
+    const topicOpts = TOPICS.filter(t => QS.includes(t.subj)).map(t => `<option value="${t.id}" ${t.id === topic ? 'selected' : ''}>${t.subj}과목 · ${esc(t.title)}</option>`).join('');
+    return `<div class="qwrap"><h1>${fin ? '기말 문제풀이 (3~5과목)' : '중간 문제풀이 (1·2과목)'}</h1><p class="en">보기 순서는 매번 섞입니다. 틀린 문제는 오답 노트에 자동 저장됩니다.</p>
+      ${fin ? '' : `<div class="callout warn"><b>교재 문제집 추천</b>이곳의 문제는 개념 확인용 예상문제입니다. 문제 풀이는 <b>교재 기출문제집 1과목·2과목</b>을 푸는 것을 더 추천합니다(교수님 권장). 풀다가 막힌 주제를 여기서 찾아 복습하세요.</div>`}
       <div class="card"><div style="display:grid;gap:10px">
-        <label>범위 <select id="qScope"><option value="all">전체</option><option value="1">1과목</option><option value="2">2과목</option><option value="topic" ${topic ? 'selected' : ''}>특정 주제</option><option value="prof">교수님 언급 문제(영어·복잡도·패턴)</option><option value="wrong">오답 노트 (${state.wrong.length})</option></select></label>
+        <label>범위 <select id="qScope"><option value="all">전체</option>${QS.map(sj => `<option value="${sj}">${SUBJ[sj]}</option>`).join('')}<option value="topic" ${topic ? 'selected' : ''}>특정 주제</option>${fin ? '' : '<option value="prof">교수님 언급 문제(영어·복잡도·패턴)</option>'}<option value="wrong">오답 노트 (${wrongN()})</option></select></label>
         <label id="qTopicW" style="${topic ? '' : 'display:none'}">주제 <select id="qTopic">${topicOpts}</select></label>
         <label>문항 수 <select id="qN"><option>10</option><option>20</option><option>30</option><option value="999">전부</option></select></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="qGo">시작</button><button class="btn" id="qMock">모의고사 (각 과목 10문항 · 총 20)</button><button class="btn" id="qNote">오답 노트 보기 (${state.wrong.length})</button></div></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="qGo">시작</button><button class="btn" id="qMock">모의고사 (각 과목 10문항 · 총 ${QS.length * 10})</button><button class="btn" id="qNote">오답 노트 보기 (${wrongN()})</button></div></div></div>
       <div id="qArea"></div></div>`;
   }
+  const wrongN = () => QUIZ.filter(q => inQS(q) && state.wrong.includes(q.id)).length;
   function initQuiz() {
     const sc = $('#qScope');
     sc.onchange = () => { $('#qTopicW').style.display = sc.value === 'topic' ? '' : 'none'; };
@@ -158,15 +164,16 @@
     const start = qs => { if (!qs.length) { $('#qArea').innerHTML = '<div class="callout warn"><b>알림</b>해당 조건의 문제가 없습니다.</div>'; return; } run(qs); };
     $('#qGo').onclick = () => {
       const v = sc.value, n = +$('#qN').value;
-      let l = QUIZ;
-      if (v === '1' || v === '2') l = QUIZ.filter(q => byId[q.t].subj === +v);
+      let l = QUIZ.filter(inQS);
+      if (+v) l = QUIZ.filter(q => byId[q.t].subj === +v);
       else if (v === 'topic') l = QUIZ.filter(q => q.t === $('#qTopic').value);
       else if (v === 'prof') l = QUIZ.filter(q => q.src === 'prof');
-      else if (v === 'wrong') l = QUIZ.filter(q => state.wrong.includes(q.id));
+      else if (v === 'wrong') l = l.filter(q => state.wrong.includes(q.id));
       start(pick(l, n));
     };
-    $('#qMock').onclick = () => start(pick(QUIZ.filter(q => byId[q.t].subj === 1), 10).concat(pick(QUIZ.filter(q => byId[q.t].subj === 2), 10)));
-    $('#qNote').onclick = () => showNote('wrong', QUIZ.filter(q => state.wrong.includes(q.id)), q => byId[q.t].title, () => start(pick(QUIZ.filter(q => state.wrong.includes(q.id)), 999)));
+    $('#qMock').onclick = () => start(QS.flatMap(sj => pick(QUIZ.filter(q => byId[q.t].subj === sj), 10)));
+    const wr = () => QUIZ.filter(q => inQS(q) && state.wrong.includes(q.id));
+    $('#qNote').onclick = () => showNote('wrong', wr(), q => byId[q.t].title, () => start(pick(wr(), 999)));
     if (sc.value === 'topic') $('#qGo').click();
   }
   function run(qs) {
@@ -320,6 +327,24 @@
       ['오라클', '참 > 샘플링 > 휴리스틱 · 일관성 검사', 'test-oracle'],
       ['EAI', '점·허·메·하 (Point-to-Point · Hub&Spoke · Message Bus · Hybrid)', 'eai'],
       ['IPSec', 'AH=무결성·인증(암호화 X, 51) / ESP=암호화+무결성·인증(50) / 전송=페이로드만 / 터널=전체 캡슐화', 'ipsec'],
+      ['정규화', '도부이결다조 — 원자값 · 부분 종속 · 이행 종속 · 결정자 후보키 · 다치 종속 · 조인 종속', 'db-normal'],
+      ['트랜잭션', 'ACID = 원자성 · 일관성 · 독립성 · 영속성', 'db-transaction'],
+      ['회복', '연기 갱신 = REDO만 / 즉시 갱신 = REDO + UNDO / 그림자 페이징 = 로그 없음', 'db-recovery'],
+      ['키', '후보키 = 유일성 + 최소성 / 슈퍼키 = 유일성만', 'db-key'],
+      ['분산 DB', '투명성 = 위치 · 중복 · 병행 · 장애', 'db-distributed'],
+      ['SQL', 'DDL = CREATE · ALTER · DROP / DCL = GRANT · REVOKE · COMMIT · ROLLBACK', 'db-sql-class'],
+      ['HRN 우선순위', '(대기 시간 + 서비스 시간) / 서비스 시간 — 값이 클수록 먼저', 'pl-sched'],
+      ['교착상태', '조건 상·점·비·환 / 해결 예·회·발·회, 은행원 알고리즘 = 회피', 'pl-deadlock'],
+      ['페이지 교체', 'LRU = 가장 오래 안 쓴 것, OPT = 앞으로 가장 오래 안 쓸 것', 'pl-memory'],
+      ['OSI 장비', '허브·리피터 = 물리, 스위치·브리지 = 데이터 링크, 라우터 = 네트워크', 'pl-osi'],
+      ['서브넷', '호스트 수 = 2^(호스트 비트) − 2, /26 = .192(62개), /27 = .224(30개)', 'pl-ip'],
+      ['오버로딩 vs 오버라이딩', '오버로딩 = 같은 이름·다른 매개변수, 오버라이딩 = 상속받아 재정의', 'pl-java'],
+      ['비용 산정', 'LOC 기간 = 라인 수 ÷ (인원 × 1인당 월 생산량), PERT = (낙관 + 4×중간 + 비관)/6', 'is-cost-estimate'],
+      ['COCOMO', '조직형(5만 라인 이하) · 반분리형(30만 이하) · 내장형(30만 초과)', 'is-cocomo'],
+      ['CMMI', '초기 → 관리 → 정의 → 정량적 관리 → 최적화', 'is-pm-standard'],
+      ['암호 알고리즘', '대칭 DES·AES·SEED·ARIA·IDEA / 비대칭 RSA·ECC·ElGamal / 해시 SHA·MD5', 'is-crypto'],
+      ['DoS 공격', 'Land = 출발지·목적지 IP 같음, Smurf = 브로드캐스트, Teardrop = Offset 조작, SYN Flooding = ACK 안 보냄', 'is-dos-attack'],
+      ['보안 모델', '벨-라파듈라 = 기밀성(No Read Up / No Write Down), 비바 = 무결성', 'is-access-control'],
     ];
     return `<h1>핵심 요약</h1><p class="en">암기 요령과 핵심 한 줄 — 항목을 누르면 상세 페이지로 이동합니다.</p><div class="tw"><table><tr><th>주제</th><th>핵심 요약</th></tr>${M.map(([a, b, id]) => `<tr><td class="k"><a href="#/t/${id}">${a}</a></td><td>${esc(b)}</td></tr>`).join('')}</table></div>
       <h2>후위·전위 변환 예</h2><div class="card"><code>A+B*C-D/E</code> → 후위 <b>ABC*+DE/-</b> · 전위 <b>-+A*BC/DE</b><br><code>(A+B)*C</code> → 후위 <b>AB+C*</b> · 전위 <b>*+ABC</b></div>
@@ -448,7 +473,7 @@
     main.dataset.cur = b || '';
     if (a === 't') { cur = b; html = pageTopic(b); after = () => { mountDiagrams(main); buildToc(); markGloss(b); $$('[data-done]', main).forEach(btn => btn.onclick = () => { state.done[b] ? delete state.done[b] : (state.done[b] = 1); save(); route(); }); }; }
     else if (a === 'scope') html = pageScope();
-    else if (a === 'quiz') { html = pageQuiz(params); after = initQuiz; }
+    else if (a === 'quiz' || a === 'final') { html = pageQuiz(params, a === 'final'); after = initQuiz; }
     else if (a === 'past') { html = pagePast(); after = initPast; }
     else if (a === 'cards') { const r = pageCards(params); html = r.html; after = () => initCards(r.deck); }
     else if (a === 'cheat') html = pageCheat();
