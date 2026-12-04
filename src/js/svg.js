@@ -1,6 +1,6 @@
 /* SVG 헬퍼 라이브러리 — 모든 도해가 이 함수들로 그려진다 */
 (function () {
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const n1 = v => Math.round(v * 10) / 10;
 
   /** 텍스트 (\n 으로 줄바꿈, 세로 중앙 정렬). o: a(anchor) c(class) s(size) b(bold) i(italic) lh(line-height) */

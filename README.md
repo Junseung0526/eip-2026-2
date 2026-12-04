@@ -53,6 +53,7 @@ src/css/style.css       디자인 토큰(다크/라이트), 레이아웃, SVG �
 src/js/svg.js           SVG 헬퍼, 클래스 다이어그램 렌더러, 이징 함수(S.ease)
 src/js/diagrams1.js     1과목 정적 도해
 src/js/diagrams2.js     2과목 정적 도해
+src/js/diagrams3~5.js   3~5과목 정적 도해
 src/js/patterns.js      GoF 23패턴 데이터와 카드 렌더러
 src/js/interactive.js   시뮬레이터 (트리 순회, 정렬, 스택, 해시, 변환기 등)
 src/js/labs.js          실습 도구 (커버리지, 탐침, 버전 관리, IPSec 등)
@@ -99,6 +100,12 @@ node src/scripts/check.mjs          # 데이터 무결성 검사
 2. `main` 푸시: 검사를 통과하면 `index.html`, `css`, `js`만 모아 GitHub Pages에 배포
 
 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정해야 합니다.
+
+## 보안
+
+- `index.html`의 CSP(Content-Security-Policy)가 외부 스크립트와 인라인 이벤트 핸들러를 막습니다. 인라인 `<script>`를 고치면 CSP의 `sha256` 값을 다시 계산해야 합니다.
+- 주소(해시)·검색어 등 사용자 입력은 모두 `S.esc`로 이스케이프한 뒤 화면에 넣습니다.
+- `serve.py`는 `127.0.0.1`에만 열리고, 같은 출처 요청만 `/ask`를 쓸 수 있습니다. 기출 PDF 데이터(`*.local.js`)는 배포하지 않습니다.
 
 ## 브랜치 규칙
 

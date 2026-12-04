@@ -54,12 +54,20 @@ pre code{background:none;padding:0;border:0;color:inherit;font-size:inherit}
 #side{width:var(--side-w);flex:none;position:sticky;top:var(--top-h);height:calc(100vh - var(--top-h));overflow:auto;padding:14px 10px 56px 14px;border-right:1px solid var(--line)}
 #main{flex:1;min-width:0;outline:none}
 #scrim{display:none}
+.foot{position:relative;z-index:1;margin-left:var(--side-w);padding:18px 20px 28px;border-top:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:12.5px;text-align:center}
+.foot a{color:var(--muted);text-decoration:underline}
+@media (max-width:900px){.foot{margin-left:0}}
 #side::-webkit-scrollbar,.rail::-webkit-scrollbar{width:8px}
 #side::-webkit-scrollbar-thumb,.rail::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 
 /* 사이드바 */
 .subj{font-family:var(--mono);font-size:11px;letter-spacing:.08em;font-weight:600;color:var(--muted);margin:18px 8px 6px;display:flex;justify-content:space-between;text-transform:uppercase}
 .subj span:last-child{font-weight:400}
+.sjd>summary.subj{cursor:pointer;list-style:none;padding:4px 0;border-radius:6px}
+.sjd>summary.subj::-webkit-details-marker{display:none}
+.sjd>summary.subj span:first-child::before{content:'▸ ';display:inline-block;transition:transform .15s}
+.sjd[open]>summary.subj span:first-child::before{content:'▾ '}
+.sjd>summary.subj:hover{color:var(--text)}
 .grp{margin:2px 0}
 .grp>summary{cursor:pointer;list-style:none;padding:6px 8px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;border-radius:6px;color:var(--text)}
 .grp>summary::-webkit-details-marker{display:none}
@@ -634,3 +642,11 @@ body.ask-on .ask{display:block}
 .ask-m.wait{opacity:.6}
 .ask-f{display:flex;gap:8px}
 .ask-f input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit}
+
+/* 업데이트 알림 */
+.upd{max-width:min(520px,92vw);border:1px solid var(--accent);border-radius:14px;background:var(--bg);color:var(--text);padding:22px 26px}
+.upd::backdrop{background:rgba(0,0,0,.55)}
+.upd h2{margin:0 0 6px;font-size:19px}
+.upd h3{margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.upd ul{margin:0;padding-left:20px;line-height:1.7}
+.upd form{margin-top:18px;text-align:right}

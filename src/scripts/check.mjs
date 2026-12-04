@@ -7,7 +7,7 @@ const ctx = vm.createContext({ window: win, console, Math, Object, Array, String
 ctx.window = ctx; Object.assign(ctx, { DIAGRAMS: {}, S: undefined });
 const load = f => vm.runInContext(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), ctx, { filename: f });
 // svg.js / diagrams 는 DOM 불필요 (문자열 생성만)
-['js/svg.js', 'js/diagrams1.js', 'js/diagrams2.js', 'js/patterns.js'].forEach(load);
+['js/svg.js', 'js/diagrams1.js', 'js/diagrams2.js', 'js/diagrams3.js', 'js/diagrams4.js', 'js/diagrams5.js', 'js/patterns.js'].forEach(load);
 ctx.document = { createElement: () => ({}) };
 // interactive.js 는 DOM 의존 함수 정의만 하므로 로드 가능
 load('js/interactive.js');
