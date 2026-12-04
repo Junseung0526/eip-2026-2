@@ -39,13 +39,15 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.reply(403, {'error': 'forbidden'})
         try:
             n = int(self.headers.get('Content-Length', 0))
-            prompt = str(json.loads(self.rfile.read(min(n, 100_000)))['prompt'])
+            if not 0 < n <= 100_000:  # 음수·과대 길이는 거부 (read(-1)로 멈추는 것 방지)
+                return self.reply(413 if n > 0 else 400, {'error': 'bad length'})
+            prompt = str(json.loads(self.rfile.read(n))['prompt'])
             r = subprocess.run(CMD, input=prompt, capture_output=True, text=True, timeout=300, cwd='/tmp')
         except subprocess.TimeoutExpired:
             return self.reply(504, {'error': '응답 시간 초과'})
         except FileNotFoundError:
             return self.reply(500, {'error': 'claude CLI를 찾을 수 없습니다'})
-        except (ValueError, KeyError):
+        except (ValueError, KeyError, TypeError):
             return self.reply(400, {'error': 'bad request'})
         if r.returncode:
             return self.reply(500, {'error': (r.stderr or r.stdout).strip()[-500:] or 'claude 실행 실패'})
