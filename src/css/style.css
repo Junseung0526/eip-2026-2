@@ -688,3 +688,51 @@ body.ask-on .ask{display:block}
 .dday:hover{text-decoration:none;filter:brightness(1.1)}
 .stat .card.hl{border-color:var(--accent)}
 .stat .card.hl .n{color:var(--accent)}
+
+/* 추천 유튜브 강의: 한 줄 캐러셀 + 호버 미리보기 */
+.yt-wrap{position:relative;margin:12px 0 28px}
+.yt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.yt{display:flex;gap:14px;overflow-x:auto;padding:8px 24px 12px;margin:-6px 0 -6px;scrollbar-width:none;-ms-overflow-style:none}
+.yt::-webkit-scrollbar{display:none}
+.yt-wrap:not(.open) .yt{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.yt-wrap.open .yt{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));overflow:visible;margin:0;padding:6px 0}
+.yt-wrap.open .yt-c.dup,.yt-wrap.open .yt-nav{display:none}
+.yt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.yt-c{flex:0 0 260px;position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);color:var(--text);transition:transform .2s,border-color .2s}
+.yt-c:hover{border-color:var(--accent);text-decoration:none;transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.yt-c{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .2s}
+.yt-th{position:relative;display:block;aspect-ratio:16/9;background:var(--g-bg)}
+.yt-th img,.yt-th iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
+.yt-th iframe{pointer-events:none;opacity:0;transform:scale(1.04);transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.yt-th iframe.on{opacity:1;transform:none}
+.yt-th{overflow:hidden}
+.yt-modal{width:min(960px,94vw);max-width:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);overflow:hidden;animation:ytIn .35s cubic-bezier(.2,.8,.2,1)}
+.yt-modal::backdrop{background:rgba(0,0,0,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:ytFade .3s ease}
+.yt-mh{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px}
+.yt-mh b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yt-mh .gl-x{position:static}
+.yt-mv{aspect-ratio:16/9;background:#000}
+.yt-mv iframe{width:100%;height:100%;border:0;display:block}
+@keyframes ytIn{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ytFade{from{opacity:0}to{opacity:1}}
+
+.yt-t{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px 12px}
+.yt-t b{flex-basis:100%;font-size:14px;line-height:1.45}
+.yt-t small{color:var(--muted);font-size:12px}
+.yt-nav{position:absolute;top:calc(50% - 26px);z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.yt-nav:hover{border-color:var(--accent);color:var(--accent)}
+.yt-nav.prev{left:-6px}.yt-nav.next{right:-6px}
+@media (max-width:560px){.yt-c{flex-basis:72%}.yt-wrap.open .yt{grid-template-columns:1fr 1fr}.yt-nav{display:none}.yt-t b{font-size:13px}}
+
+/* 호버 미리보기 팝업: 카드 자리에서 튀어나오듯 커짐 */
+.yt-pop{position:fixed;z-index:80;border-radius:14px;overflow:hidden;background:var(--bg);border:1px solid var(--accent);box-shadow:0 24px 60px rgba(0,0,0,.35);cursor:pointer;opacity:0;transform:scale(.45);transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
+.yt-pop.on{opacity:1;transform:none}
+.yt-pv{position:relative;aspect-ratio:16/9;background:#000}
+.yt-pv img,.yt-pv iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
+.yt-pv iframe{pointer-events:none;opacity:0;transition:opacity .5s ease}
+.yt-pv iframe.on{opacity:1}
+.yt-pt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px 12px}
+.yt-pt b{flex-basis:100%;font-size:15px;line-height:1.45}
+.yt-pt small{color:var(--muted);font-size:12px}
+.yt-hint{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.yt-c,.yt-th iframe,.yt-modal,.yt-modal::backdrop,.yt-pop,.yt-pv iframe{transition:none;animation:none}.yt-c:hover{transform:none}.yt-pop{transform:none}}
