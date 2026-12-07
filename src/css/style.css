@@ -65,8 +65,8 @@ pre code{background:none;padding:0;border:0;color:inherit;font-size:inherit}
 .subj span:last-child{font-weight:400}
 .sjd>summary.subj{cursor:pointer;list-style:none;padding:4px 0;border-radius:6px}
 .sjd>summary.subj::-webkit-details-marker{display:none}
-.sjd>summary.subj span:first-child::before{content:'▸ ';display:inline-block;transition:transform .15s}
-.sjd[open]>summary.subj span:first-child::before{content:'▾ '}
+.sjd>summary.subj>span:first-child::before{content:'▸ ';display:inline-block;transition:transform .15s}
+.sjd[open]>summary.subj>span:first-child::before{content:'▾ '}
 .sjd>summary.subj:hover{color:var(--text)}
 .grp{margin:2px 0}
 .grp>summary{cursor:pointer;list-style:none;padding:6px 8px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;border-radius:6px;color:var(--text)}
@@ -753,5 +753,7 @@ body.ask-on .ask{display:block}
 .mid>*:not(summary){margin-left:16px;margin-right:16px}
 .note-s{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 /* 시험 범위에서 빠진 과목 표시 */
-.out-tag{font-style:normal;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--c);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
-.book h2 .out-tag{font-size:12px}
+.out-tag,.subj .out-tag{display:inline-block;white-space:nowrap;font-style:normal;font-family:var(--mono);font-size:10px;line-height:1.5;font-weight:600;letter-spacing:0;text-transform:none;color:var(--c);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.sjd>summary.subj{align-items:flex-start;gap:8px}
+.subj .out-tag{margin-left:2px}
+.book h2 .out-tag{font-size:12px;vertical-align:3px}

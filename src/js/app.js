@@ -12,7 +12,7 @@
   const esc = S.esc;
   /* 기말 시험에 안 나오는 과목 (교수님 공지): 페이지는 남기고 '시험 제외'로 표시 */
   const OUT = { 4: true };
-  const outTag = sj => OUT[sj] ? ' <em class="out-tag">시험 제외</em>' : '';
+  const outTag = sj => OUT[sj] ? ' <span class="out-tag">시험 제외</span>' : '';
   const outNote = '<div class="callout warn"><b>시험 범위 제외</b>4과목(프로그래밍 언어 활용)은 이번 기말고사에 <b>출제되지 않습니다</b>. 참고용으로만 남겨 두었으니 3·5과목을 먼저 공부하세요.</div>';
 
   /* 장·절 번호: 과목별로 그룹=장, 그룹 내 순서=절 (예: 2.3) */
