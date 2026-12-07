@@ -10,6 +10,10 @@
   const SUBJ = { 1: '1과목 · 소프트웨어 설계', 2: '2과목 · 소프트웨어 개발', 3: '3과목 · 데이터베이스 구축', 4: '4과목 · 프로그래밍 언어 활용', 5: '5과목 · 정보시스템 구축 관리' };
   const SJS = [1, 2, 3, 4, 5].filter(sj => TOPICS.some(t => t.subj === sj));
   const esc = S.esc;
+  /* 기말 시험에 안 나오는 과목 (교수님 공지): 페이지는 남기고 '시험 제외'로 표시 */
+  const OUT = { 4: true };
+  const outTag = sj => OUT[sj] ? ' <em class="out-tag">시험 제외</em>' : '';
+  const outNote = '<div class="callout warn"><b>시험 범위 제외</b>4과목(프로그래밍 언어 활용)은 이번 기말고사에 <b>출제되지 않습니다</b>. 참고용으로만 남겨 두었으니 3·5과목을 먼저 공부하세요.</div>';
 
   /* 장·절 번호: 과목별로 그룹=장, 그룹 내 순서=절 (예: 2.3) */
   const NUM = {}, GNUM = {};
@@ -77,8 +81,8 @@
     let h = '';
     SJS.forEach(sj => {
       const list = TOPICS.filter(t => t.subj === sj), done = list.filter(t => state.done[t.id]).length;
-      const sjOpen = cur ? byId[cur] && byId[cur].subj === sj : sj > 2;  // 기말 기간: 기본으로 3~5과목 펼침
-      h += `<details class="sjd" ${sjOpen ? 'open' : ''}><summary class="subj"><span>${SUBJ[sj]}</span><span>${done}/${list.length}</span></summary>`;
+      const sjOpen = cur ? byId[cur] && byId[cur].subj === sj : sj > 2 && !OUT[sj];  // 기말 기간: 기본으로 3·5과목 펼침 (시험 제외 과목은 접음)
+      h += `<details class="sjd" ${sjOpen ? 'open' : ''}><summary class="subj"><span>${SUBJ[sj]}${outTag(sj)}</span><span>${done}/${list.length}</span></summary>`;
       [...new Set(list.map(t => t.group))].forEach(g => {
         const items = list.filter(t => t.group === g), open = items.some(t => t.id === cur) || (!cur && GNUM[sj + g] === 1);
         h += `<details class="grp" ${open ? 'open' : ''}><summary><span class="gn">${GNUM[sj + g]}</span>${g}<span class="cnt">${items.filter(t => state.done[t.id]).length}/${items.length}</span></summary>` +
@@ -95,20 +99,20 @@
     const tot = TOPICS.length, done = TOPICS.filter(t => state.done[t.id]).length, pct = Math.round(done / tot * 100);
     const rate = state.answered ? Math.round(state.correct / state.answered * 100) : 0;
     const hot = [['tree-traversal', '트리 순회'], ['driver-stub', '드라이버와 스텁'], ['blackbox', '영어 기출 (동치 분할)'], ['complexity', 'O(N log₂N)과 합병 정렬'], ['postfix', '중위 → 후위 변환'], ['ipsec', 'IPSec: AH · ESP'], ['gof-intro', 'GoF 23패턴'], ['vc-func', '버전 등록 6기능']];
-    const FIN_HOT = [['db-normal', '정규화 도부이결다조'], ['db-transaction', '트랜잭션 ACID'], ['db-sql-class', 'SQL DDL · DML · DCL'], ['pl-sched', 'CPU 스케줄링 · HRN'], ['pl-memory', '페이지 교체'], ['pl-deadlock', '교착상태'], ['pl-ip', 'IP 주소 · 서브넷'], ['is-cost-estimate', '비용 산정 · LOC'], ['is-crypto', '암호 알고리즘'], ['is-dos-attack', '서비스 거부 공격']];
-    const next = TOPICS.find(t => t.subj > 2 && !state.done[t.id]) || TOPICS.find(t => !state.done[t.id]);  // 기말 범위 우선
+    const FIN_HOT = [['db-normal', '정규화 도부이결다조'], ['db-transaction', '트랜잭션 ACID'], ['db-sql-class', 'SQL DDL · DML · DCL'], ['is-cost-estimate', '비용 산정 · LOC'], ['is-crypto', '암호 알고리즘'], ['is-dos-attack', '서비스 거부 공격']];
+    const next = TOPICS.find(t => t.subj > 2 && !OUT[t.subj] && !state.done[t.id]) || TOPICS.find(t => !state.done[t.id]);  // 기말 범위 우선
     const book = sj => {
       const list = TOPICS.filter(t => t.subj === sj);
-      return `<section class="book"><h2>${SUBJ[sj]}</h2>` + [...new Set(list.map(t => t.group))].map(g =>
+      return `<section class="book"><h2>${SUBJ[sj]}${outTag(sj)}</h2>${OUT[sj] ? outNote : ''}` + [...new Set(list.map(t => t.group))].map(g =>
         `<div class="ch"><h3><span class="gn">${GNUM[sj + g]}</span>${g}</h3><ol>` +
         list.filter(t => t.group === g).map(t => `<li class="${state.done[t.id] ? 'done' : ''}"><a href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span>${esc(t.title)}</a></li>`).join('') + '</ol></div>').join('') + '</section>';
     };
-    return `<header class="hero"><p class="crumbs">기말 대비 3~5과목 · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
+    return `<header class="hero"><p class="crumbs">기말 대비 3·5과목 (4과목은 시험 제외) · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
       <p class="lead">3~5과목 핵심 주제를 개념·도해·예상문제로 정리했습니다. 1·2과목은 중간고사 범위 <b>${SCOPE.length}개 항목</b>입니다.</p>
       <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/cards">암기카드</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
       <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})${state.answered ? ` · 정답률 ${rate}%` : ''}</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
-      <h2 class="plain">기말 자주 나오는 주제 (3~5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
+      <h2 class="plain">기말 자주 나오는 주제 (3·5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
       ${ytCards()}
       <div class="books">${SJS.filter(sj => sj > 2).map(book).join('')}</div>
       <details class="mid"><summary>중간고사 범위 (1·2과목) — 교수님 강조 항목과 목차</summary>
@@ -229,6 +233,7 @@
     const qn = QUIZ.filter(q => q.t === id).length;
     const doneBtn = `<button class="btn ${state.done[id] ? 'on' : 'pri'}" data-done>${state.done[id] ? '학습 완료 (취소)' : '학습 완료로 표시'}</button>`;
     return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1>${esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
+      ${OUT[t.subj] ? outNote : ''}
       ${t.exam ? `<div class="callout exam"><b>출제 포인트</b>${t.exam}</div>` : ''}
       ${t.body}
       <div class="donebar">${doneBtn}${qn ? `<a class="btn" href="#/${t.subj > 2 ? 'final' : 'quiz'}?topic=${id}">이 주제 문제 (${qn})</a>` : ''}${t.cards.length ? `<a class="btn" href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div>
@@ -285,12 +290,12 @@
     const topic = byId[params.get('topic')] ? params.get('topic') : null;  // 잘못된 topic 값은 무시
     const topicOpts = TOPICS.filter(t => QS.includes(t.subj)).map(t => `<option value="${t.id}" ${t.id === topic ? 'selected' : ''}>${t.subj}과목 · ${esc(t.title)}</option>`).join('');
     return `<div class="qwrap"><h1>${fin ? '기말 문제풀이 (3~5과목)' : '중간 문제풀이 (1·2과목)'}</h1><p class="en">보기 순서는 매번 섞입니다. 틀린 문제는 오답 노트에 자동 저장됩니다.</p>
-      ${fin ? '' : `<div class="callout warn"><b>교재 문제집 추천</b>이곳의 문제는 개념 확인용 예상문제입니다. 문제 풀이는 <b>교재 기출문제집 1과목·2과목</b>을 푸는 것을 더 추천합니다(교수님 권장). 풀다가 막힌 주제를 여기서 찾아 복습하세요.</div>`}
+      ${fin ? '<div class="callout warn"><b>시험 범위 제외</b>4과목(프로그래밍 언어 활용)은 기말고사에 <b>출제되지 않습니다</b>. 그래서 <b>전체</b>와 <b>모의고사</b>는 3·5과목 문제만 냅니다. 4과목 문제는 범위에서 직접 고르면 풀 수 있습니다.</div>' : `<div class="callout warn"><b>교재 문제집 추천</b>이곳의 문제는 개념 확인용 예상문제입니다. 문제 풀이는 <b>교재 기출문제집 1과목·2과목</b>을 푸는 것을 더 추천합니다(교수님 권장). 풀다가 막힌 주제를 여기서 찾아 복습하세요.</div>`}
       <div class="card"><div style="display:grid;gap:10px">
-        <label>범위 <select id="qScope"><option value="all">전체</option>${QS.map(sj => `<option value="${sj}">${SUBJ[sj]} (${QUIZ.filter(q => byId[q.t].subj === sj).length})</option>`).join('')}<option value="topic" ${topic ? 'selected' : ''}>특정 주제</option>${fin ? '' : '<option value="prof">교수님 언급 문제(영어·복잡도·패턴)</option>'}<option value="wrong">오답 노트 (${wrongN()})</option></select></label>
+        <label>범위 <select id="qScope"><option value="all">전체</option>${QS.map(sj => `<option value="${sj}">${SUBJ[sj]} (${QUIZ.filter(q => byId[q.t].subj === sj).length})${OUT[sj] ? ' · 시험 제외' : ''}</option>`).join('')}<option value="topic" ${topic ? 'selected' : ''}>특정 주제</option>${fin ? '' : '<option value="prof">교수님 언급 문제(영어·복잡도·패턴)</option>'}<option value="wrong">오답 노트 (${wrongN()})</option></select></label>
         <label id="qTopicW" style="${topic ? '' : 'display:none'}">주제 <select id="qTopic">${topicOpts}</select></label>
         <label>문항 수 <select id="qN"><option>10</option><option>20</option><option>30</option><option value="999">전부</option></select></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="qGo">시작</button><button class="btn" id="qMock">모의고사 (각 과목 10문항 · 총 ${QS.length * 10})</button><button class="btn" id="qNote">오답 노트 보기 (${wrongN()})</button></div></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="qGo">시작</button><button class="btn" id="qMock">모의고사 (각 과목 10문항 · 총 ${QS.filter(sj => !OUT[sj]).length * 10})</button><button class="btn" id="qNote">오답 노트 보기 (${wrongN()})</button></div></div></div>
       <div id="qArea"></div></div>`;
   }
   const wrongN = () => QUIZ.filter(q => inQS(q) && state.wrong.includes(q.id)).length;
@@ -302,13 +307,14 @@
     $('#qGo').onclick = () => {
       const v = sc.value, n = +$('#qN').value;
       let l = QUIZ.filter(inQS);
+      if (v === 'all') l = l.filter(q => !OUT[byId[q.t].subj]);  // 전체 = 시험에 나오는 과목만
       if (+v) l = QUIZ.filter(q => byId[q.t].subj === +v);
       else if (v === 'topic') l = QUIZ.filter(q => q.t === $('#qTopic').value);
       else if (v === 'prof') l = QUIZ.filter(q => q.src === 'prof');
       else if (v === 'wrong') l = l.filter(q => state.wrong.includes(q.id));
       start(pick(l, n));
     };
-    $('#qMock').onclick = () => start(QS.flatMap(sj => pick(QUIZ.filter(q => byId[q.t].subj === sj), 10)));
+    $('#qMock').onclick = () => start(QS.filter(sj => !OUT[sj]).flatMap(sj => pick(QUIZ.filter(q => byId[q.t].subj === sj), 10)));
     const wr = () => QUIZ.filter(q => inQS(q) && state.wrong.includes(q.id));
     $('#qNote').onclick = () => showNote('wrong', wr(), q => byId[q.t].title, () => start(pick(wr(), 999)));
     if (sc.value === 'topic') $('#qGo').click();
@@ -654,6 +660,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 8, date: '2026-12-07', title: '4과목 시험 범위 제외', items: ['4과목(프로그래밍 언어 활용)은 기말고사에 <b>출제되지 않습니다</b> — 목차·학습 페이지에 "시험 제외" 표시', '기말 문제의 <b>전체</b>·<b>모의고사</b>는 3·5과목만 출제 (4과목은 범위에서 직접 선택 가능)', '홈의 자주 나오는 주제와 "학습 시작"에서 4과목 제외'] },
     { v: 7, date: '2026-12-04', title: '기말 추천 강의 (유튜브)', items: ['홈에 3~5과목 추천 유튜브 강의 33개 — 한 줄로 계속 흘러가고 "전체 보기"로 펼치기', '마우스를 올리면 큰 미리보기가 튀어나오고, 누르면 페이지 안에서 바로 재생'] },
     { v: 6, date: '2026-12-04', title: 'Safari 도해 글자 정렬', items: ['맥·아이폰 Safari에서 도해 글자가 도형 위쪽으로 치우치던 문제 수정'] },
     { v: 5, date: '2026-12-04', title: '기말 D-day · 오늘의 학습', items: ['상단 바와 홈에 기말(12/21 월 09:00) D-day 표시', '홈에 오늘 푼 문제 수와 연속 학습일 표시'] },
