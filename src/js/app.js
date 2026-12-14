@@ -336,7 +336,7 @@
       const q = qs[i], past = q.src === 'past', order = q.opts.map((_, k) => k);
       if (!past) order.sort(() => Math.random() - .5);
       area.innerHTML = `<div class="card"><div class="q-head"><span class="chip">${i + 1} / ${qs.length}</span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}${q.src === 'prof' ? '<span class="chip e">교수님 언급</span>' : ''}</div><div class="bar" style="margin-bottom:10px"><i style="width:${i / qs.length * 100}%"></i></div>
-        <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp"></div></div>`;
+        <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${(q.svg || []).map(x => `<div class="q-fig">${x}</div>`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp"></div></div>`;
       $$('.q-opt', area).forEach(b => b.onclick = () => {
         const k = +b.dataset.k, right = k === q.a;
         $$('.q-opt', area).forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add('ok'); });
@@ -362,7 +362,7 @@
   function reviewCard(q, del) {
     const past = q.src === 'past', mine = state.pick[q.wid || q.id];
     return `<div class="card rv"><div class="q-head"><span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
-      <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}
+      <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${(q.svg || []).map(x => `<div class="q-fig">${x}</div>`).join('')}
       <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
       ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${past ? '' : ` <a href="#/t/${q.t}">개념 보기 →</a>`}</div>` : ''}${askBox(q, mine)}</div>`;
   }
@@ -408,7 +408,29 @@
   }
 
   /* ───── 기출문제  ───── */
-  const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: ((window.PAST_EXP || {})[e.id] || [])[q.n - 1] || '', subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img })) }));
+  const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: ((window.PAST_EXP || {})[e.id] || [])[q.n - 1] || '', subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img, svg: q.svg })) }));
+  /* 3·5과목 장별 기출 (교재 기출문제은행): 기출 오답·푼 기록 저장소를 같이 쓴다 */
+  const PCH = (window.PAST_CH || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `c${e.id}-${q.n}`, wid: `c${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: '', subj: e.subj, q: q.q, opts: q.o, a: q.a - 1, svg: q.svg })) }));
+  const PCH_ALL = PCH.flatMap(e => e.qs);
+  function pagePastCh() {
+    return `<div class="qwrap"><h1>장별 기출</h1><p class="en">3·5과목 기출문제은행 (교재 장별 문제 ${PCH_ALL.length}문항)</p>
+      <div class="card"><div style="display:grid;gap:10px">
+        <label>범위 <select id="cRound">${PCH.map(e => `<option value="${e.id}">${e.title} (${e.qs.length})</option>`).join('')}<option value="s3">3과목 전체</option><option value="s5">5과목 전체</option><option value="all">전체</option></select></label>
+        <label>문제 <select id="cOnly"><option value="0">전부</option><option value="1">안 푼 문제만</option></select></label>
+        <label>순서 <select id="cOrder"><option value="orig">교재 순서</option><option value="shuf">섞기</option></select></label>
+        <p class="en" style="margin:0">푼 문제 ${PCH_ALL.filter(q => state.pastDone.includes(q.id)).length} / ${PCH_ALL.length}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cGo">시작</button><button class="btn" id="cNote">오답 노트 보기 (${PCH_ALL.filter(q => state.pastWrong.includes(q.id)).length})</button></div></div></div><div id="qArea"></div></div>`;
+  }
+  function initPastCh() {
+    $('#cGo').onclick = () => {
+      const r = $('#cRound').value, only = $('#cOnly').value === '1';
+      const qs = (r === 'all' ? PCH_ALL : r[0] === 's' && r.length === 2 ? PCH_ALL.filter(q => q.subj === +r[1]) : PCH.find(e => e.id === r).qs).filter(q => !(only && state.pastDone.includes(q.id)));
+      if (!qs.length) { $('#qArea').innerHTML = '<div class="callout tip"><b>다 풀었습니다</b>이 범위에 안 푼 문제가 없습니다.</div>'; return; }
+      run($('#cOrder').value === 'shuf' ? qs.slice().sort(() => Math.random() - .5) : qs);
+    };
+    const wrong = () => PCH_ALL.filter(q => state.pastWrong.includes(q.id));
+    $('#cNote').onclick = () => showNote('pastWrong', wrong(), q => q.tag.replace(/ \d+번$/, ''), () => run(wrong().sort(() => Math.random() - .5)));
+  }
   /* 회차 간 같은 문제(문장+보기 동일) 묶기: q.seen = 같은 문제 목록, q.wid = 오답 노트에 쓰는 대표 id */
   const norm = t => t.replace(/[\s.,·ㆍ()?"'“”‘’-]/g, ''), seen = {};
   PAST.forEach(e => e.qs.forEach(q => { q.key = norm(q.q) + '|' + q.opts.map(norm).sort().join('/'); (seen[q.key] = seen[q.key] || []).push(q); q.seen = seen[q.key]; q.wid = q.seen[0].id; }));
@@ -633,6 +655,7 @@
     else if (a === 'scope') html = pageScope();
     else if (a === 'quiz' || a === 'final') { html = pageQuiz(params, a === 'final'); after = initQuiz; }
     else if (a === 'past') { html = pagePast(); after = initPast; }
+    else if (a === 'pastch') { html = pagePastCh(); after = initPastCh; }
     else if (a === 'cards') { const r = pageCards(params); html = r.html; after = () => initCards(r.deck); }
     else if (a === 'cheat') html = pageCheat();
     else if (a === 'search') html = pageSearch(params.get('q') || '');
