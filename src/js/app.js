@@ -89,18 +89,18 @@
       [...new Set(list.map(t => t.group))].forEach(g => {
         const items = list.filter(t => t.group === g), open = items.some(t => t.id === cur) || (!cur && GNUM[sj + g] === 1);
         h += `<details class="grp" ${open ? 'open' : ''}><summary><span class="gn">${GNUM[sj + g]}</span>${g}<span class="cnt">${items.filter(t => state.done[t.id]).length}/${items.length}</span></summary>` +
-          items.map(t => `<a class="nav-i${t.id === cur ? ' on' : ''}${state.done[t.id] ? ' done' : ''}" href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span><span>${esc(t.title)}</span>${PROF.has(t.id) ? '<span class="prof-dot" title="교수님 언급"></span>' : ''}</a>`).join('') + '</details>';
+          items.map(t => `<a class="nav-i${t.id === cur ? ' on' : ''}${state.done[t.id] ? ' done' : ''}" href="#/t/${t.id}"${t.id === cur ? ' aria-current="page"' : ''}><span class="nn">${NUM[t.id]}</span><span>${esc(t.title)}</span>${PROF.has(t.id) ? '<span class="prof-dot" title="교수님 언급"></span>' : ''}</a>`).join('') + '</details>';
       });
       h += '</details>';
     });
-    side.innerHTML = h;
+    side.innerHTML = '<nav class="side-links" aria-label="그 밖의 메뉴"><a href="#/quiz">중간 문제</a><a href="#/past">중간 기출</a><a href="#/cheat">핵심 요약</a><a href="#/scope">범위</a></nav>' + h;
   }
-  const setNavTop = path => $$('.topnav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + path));
+  const setNavTop = path => $$('.topnav a').forEach(a => { const on = a.getAttribute('href') === '#/' + path; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
 
   /* ───── 홈 ───── */
   function pageHome() {
     const tot = TOPICS.length, done = TOPICS.filter(t => state.done[t.id]).length, pct = Math.round(done / tot * 100);
-    const rate = state.answered ? Math.round(state.correct / state.answered * 100) : 0;
+    const rate = state.answered ? Math.round(state.correct / state.answered * 100) : 0, rv = reviewList().length;
     const hot = [['tree-traversal', '트리 순회'], ['driver-stub', '드라이버와 스텁'], ['blackbox', '영어 기출 (동치 분할)'], ['complexity', 'O(N log₂N)과 합병 정렬'], ['postfix', '중위 → 후위 변환'], ['ipsec', 'IPSec: AH · ESP'], ['gof-intro', 'GoF 23패턴'], ['vc-func', '버전 등록 6기능']];
     const FIN_HOT = [['db-normal', '정규화 도부이결다조'], ['db-transaction', '트랜잭션 ACID'], ['db-sql-class', 'SQL DDL · DML · DCL'], ['is-cost-estimate', '비용 산정 · LOC'], ['is-crypto', '암호 알고리즘'], ['is-dos-attack', '서비스 거부 공격']];
     const next = TOPICS.find(t => t.subj > 2 && !OUT[t.subj] && !state.done[t.id]) || TOPICS.find(t => !state.done[t.id]);  // 기말 범위 우선
@@ -112,12 +112,12 @@
     };
     return `<header class="hero"><p class="crumbs">기말 대비 3·5과목 (4과목은 시험 제외) · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
       <p class="lead" style="max-width:none">3~5과목 개념·도해·예상문제 정리 — <span class="prof-tag">교수님 언급</span> 표시는 기말 대비 지정 <a href="#/scope"><b>${SCOPE.filter(x => x[0] > 2).length}개 항목</b></a></p>
-      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/pastch">기말 기출</a><a class="btn" href="#/review">오답 복습 (${reviewList().length})</a><a class="btn" href="#/cards">암기카드</a></div></header>
+      <div class="hero-act">${rv ? `<a class="btn pri" href="#/review">오답 ${rv}개 다시 풀기 →</a>` : next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/pastch">기말 기출</a><a class="btn" href="#/final">기말 문제풀이</a>${rv && next ? `<a class="btn" href="#/t/${next.id}">${done ? '이어서 학습' : '학습 시작'}</a>` : ''}<a class="btn" href="#/cards">암기카드</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
-      <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})${state.answered ? ` · 정답률 ${rate}%` : ''}</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
+      <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})${state.answered ? ` · 정답률 ${rate}%` : ''}</div></div><a class="card" href="#/review"><div class="n">${rv}</div><div class="l">기말 오답 (두 번 맞히면 빠짐)</div></a></div>
       <h2 class="plain">기말 자주 나오는 주제 (3·5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
-      ${ytCards()}
       <div class="books">${SJS.filter(sj => sj > 2).map(book).join('')}</div>
+      ${ytCards()}
       <details class="mid"><summary>중간고사 범위 (1·2과목) — 교수님 강조 항목과 목차</summary>
         <h2 class="plain">교수님 강조 항목</h2><ul class="quick">${hot.map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
         <div class="books">${SJS.filter(sj => sj <= 2).map(book).join('')}</div></details>
@@ -329,30 +329,38 @@
     const show = () => {
       if (i >= qs.length) {
         const pct = Math.round(ok / qs.length * 100);
-        area.innerHTML = `<div class="card"><h2 style="margin-top:0">결과: ${ok} / ${qs.length} (${pct}%)</h2><div class="bar b"><i style="width:${pct}%"></i></div>${wrongs.length ? '' : '<p>전 문항 정답입니다.</p>'}<button class="btn pri" id="qAgain">다시 풀기</button></div>${wrongs.length ? `<h2>틀린 문제 ${wrongs.length}개</h2>${wrongs.map(q => reviewCard(q)).join('')}` : ''}`;
+        area.innerHTML = `<div class="card"><h2 style="margin-top:0">결과: ${ok} / ${qs.length} (${pct}%)</h2><div class="bar b"><i style="width:${pct}%"></i></div>${wrongs.length ? '' : '<p>전 문항 정답입니다.</p>'}<div class="hero-act"><button class="btn pri" id="qAgain">다시 풀기</button>${wrongs.length ? `<a class="btn" href="#/review">오답 복습으로 →</a>` : ''}</div></div>${wrongs.length ? `<h2>틀린 문제 ${wrongs.length}개</h2>${wrongs.map(q => reviewCard(q)).join('')}` : ''}`;
         $('#qAgain').onclick = () => run(qs[0].src === 'past' ? qs : qs.slice().sort(() => Math.random() - .5));
         return;
       }
+      // 키보드: 1~4로 보기 선택, Enter로 다음 문제 (이 화면에서만 — 페이지를 떠나면 App.key가 지워짐)
+      App.key = e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const bs = $$('.q-opt', area), n = +e.key;
+        if (n >= 1 && n <= bs.length && bs[0] && !bs[0].disabled) bs[n - 1].click();
+        else if (e.key === 'Enter' && $('#qNext') && document.activeElement !== $('#qNext')) { e.preventDefault(); $('#qNext').click(); } };
       const q = qs[i], past = q.src === 'past', order = q.opts.map((_, k) => k);
       if (!past) order.sort(() => Math.random() - .5);
       area.innerHTML = `<div class="card"><div class="q-head"><span class="chip">${i + 1} / ${qs.length}</span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}${q.src === 'prof' ? '<span class="chip e">교수님 언급</span>' : ''}</div><div class="bar" style="margin-bottom:10px"><i style="width:${i / qs.length * 100}%"></i></div>
-        <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${(q.svg || []).map(x => `<div class="q-fig">${x}</div>`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp"></div></div>`;
+        <div class="q-text">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${(q.svg || []).map(x => `<div class="q-fig">${x}</div>`).join('')}${order.map((k, n) => `<button class="q-opt" data-k="${k}">${past ? '①②③④'[k] : n + 1 + '.'} ${esc(q.opts[k])}</button>`).join('')}<div class="q-exp" id="qExp" role="status"></div></div>`;
       $$('.q-opt', area).forEach(b => b.onclick = () => {
         const k = +b.dataset.k, right = k === q.a;
         $$('.q-opt', area).forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add('ok'); });
         if (!right) b.classList.add('no');
+        $$('.q-opt', area).forEach(x => { if (+x.dataset.k === q.a) x.insertAdjacentHTML('beforeend', '<em class="q-mark">✓ 정답</em>'); });
+        if (!right) b.insertAdjacentHTML('beforeend', '<em class="q-mark">✗ 내 답</em>');
         if (right) ok++; else wrongs.push(q);
         const note = past ? 'pastWrong' : 'wrong';  // 기출과 예상문제 오답 노트는 따로 저장
         if (!past) { state.answered++; if (right) state.correct++; }
         state.days[dayKey()] = (state.days[dayKey()] || 0) + 1;  // 오늘 푼 문제 수(기출 포함)
-        const wid = q.wid || q.id;
+        const wid = q.wid || q.id, wasWrong = state[note].includes(wid);
         if (past && !state.pastDone.includes(wid)) state.pastDone.push(wid);
         // 오답 노트의 문제는 두 번 맞혀야 빠진다 (찍어서 맞힌 경우 대비)
         if (right) { if (state[note].includes(wid) && (state.hit[wid] = (state.hit[wid] || 0) + 1) >= 2) { state[note] = state[note].filter(w => w !== wid); delete state.hit[wid]; } }
         else { state.pick[wid] = k; delete state.hit[wid]; if (!state[note].includes(wid)) state[note].push(wid); }
         save();
-        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}${q.t ? ` <a href="#/t/${q.t}">개념 보기 →</a>` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div>${askBox(q, k)}<button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
+        const hitMsg = !right ? '' : state.hit[wid] === 1 ? '<p class="hit">오답 노트 1/2 맞힘 — 한 번 더 맞히면 빠집니다</p>' : wasWrong ? '<p class="hit">2/2 맞힘 — 오답 노트에서 뺐어요</p>' : '';
+        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}${q.t ? ` <a href="#/t/${q.t}">개념 보기 →</a>` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div>${hitMsg}${askBox(q, k)}<button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'} <kbd>Enter</kbd></button>`;
         $('#qNext').onclick = () => { i++; show(); };
+        $('#qNext').focus({ preventScroll: true });
       });
     };
     show();
@@ -402,6 +410,7 @@
     if (!list.length) return;
     $('#nRetry').onclick = retry;
     $$('[data-del]', area).forEach(b => b.onclick = () => {
+      if (!confirm('오답 노트에서 뺄까요?')) return;
       const q = list.find(x => String(x.wid || x.id) === b.dataset.del), k = typeof key === 'function' ? key(q) : key;
       state[k] = state[k].filter(w => String(w) !== b.dataset.del); delete state.hit[b.dataset.del]; save();
       showNote(key, list.filter(x => x !== q), groupOf, retry);
@@ -459,13 +468,14 @@
   }
   function pagePastCh() {
     return `<div class="qwrap"><h1>기말 기출</h1><p class="en">3·5과목 장별 기출문제은행 (교재 장별 문제 ${PCH_ALL.length}문항)</p>
-      <div class="card"><div style="display:grid;gap:10px">
+      <div class="quick-go" role="group" aria-label="바로 시작"><button class="btn pri" data-go="3">3회 이상 빈출 ${PCH_ALL.filter(q => q.seen.length >= 3).length}문제</button><button class="btn" data-go="2">2회 이상 빈출 ${PCH_ALL.filter(q => q.seen.length >= 2).length}문제</button><button class="btn" data-go="new">안 푼 문제 ${PCH_ALL.filter(q => !state.pastDone.includes(q.id)).length}개</button></div>
+      <details class="card pick"><summary>직접 고르기 (장 · 빈출 · 순서)</summary><div style="display:grid;gap:10px;margin-top:12px">
         <label>범위 <select id="cRound">${PCH.map(e => `<option value="${e.id}">${e.title} (${e.qs.length})</option>`).join('')}<option value="s3">3과목 전체</option><option value="s5">5과목 전체</option><option value="all">전체</option></select></label>
         <label>빈출 <select id="cHot"><option value="0">전부</option><option value="2">2회 이상 출제 (${PCH_ALL.filter(q => q.seen.length >= 2).length})</option><option value="3">3회 이상 출제 (${PCH_ALL.filter(q => q.seen.length >= 3).length})</option></select></label>
         <label>문제 <select id="cOnly"><option value="0">전부</option><option value="1">안 푼 문제만</option></select></label>
         <label>순서 <select id="cOrder"><option value="orig">교재 순서</option><option value="shuf">섞기</option></select></label>
         <p class="en" style="margin:0">푼 문제 ${PCH_ALL.filter(q => state.pastDone.includes(q.id)).length} / ${PCH_ALL.length}</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cGo">시작</button><button class="btn" id="cNote">오답 노트 보기 (${PCH_ALL.filter(q => state.pastWrong.includes(q.id)).length})</button></div></div></div>${TRAPS}<div id="qArea"></div></div>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cGo">시작</button><button class="btn" id="cNote">오답 노트 보기 (${PCH_ALL.filter(q => state.pastWrong.includes(q.id)).length})</button></div></div></details>${TRAPS}<div id="qArea"></div></div>`;
   }
   function initPastCh() {
     $('#cGo').onclick = () => {
@@ -474,6 +484,11 @@
       if (!qs.length) { $('#qArea').innerHTML = '<div class="callout tip"><b>다 풀었습니다</b>이 범위에 안 푼 문제가 없습니다.</div>'; return; }
       run($('#cOrder').value === 'shuf' ? qs.slice().sort(() => Math.random() - .5) : qs);
     };
+    // 바로 시작: 버튼 이름 그대로의 조건으로 섞어서 푼다 (아래 '직접 고르기' 값은 건드리지 않음)
+    $$('[data-go]').forEach(b => b.onclick = () => { const g = b.dataset.go;
+      const qs = PCH_ALL.filter(q => g === 'new' ? !state.pastDone.includes(q.id) : q.seen.length >= +g);
+      if (!qs.length) { $('#qArea').innerHTML = '<div class="callout tip"><b>다 풀었습니다</b>안 푼 문제가 없습니다.</div>'; return; }
+      run(qs.slice().sort(() => Math.random() - .5)); });
     const wrong = () => PCH_ALL.filter(q => state.pastWrong.includes(q.id));
     $('#cNote').onclick = () => showNote('pastWrong', wrong(), q => q.tag.replace(/ \d+번$/, ''), () => run(wrong().sort(() => Math.random() - .5)));
   }
@@ -721,6 +736,10 @@
   document.addEventListener('keydown', e => App.key && App.key(e));
   document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); $('#search').focus(); } });
   $('#menuBtn').onclick = () => document.body.classList.toggle('menu');
+  const more = $('#moreBtn');
+  new MutationObserver(() => more.setAttribute('aria-expanded', document.body.classList.contains('menu'))).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  more.onclick = () => { const open = document.body.classList.toggle('menu'); if (open) { const f = $('#side a'); f && f.focus(); } };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu')) { document.body.classList.remove('menu'); more.offsetParent && more.focus(); } });
   $('#scrim').onclick = () => document.body.classList.remove('menu');
   $('#themeBtn').onclick = () => {
     const root = document.documentElement, dark = (root.dataset.theme || 'light') === 'dark';
@@ -735,6 +754,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 12, date: '2026-12-14', title: '화면 · 조작 개선', items: ['휴대폰 하단 탭을 <b>기말 문제 · 기말 기출 · 오답 복습 · 암기카드 · 더보기</b>로 정리 (중간 범위·핵심 요약은 더보기 안에)', '키보드로 풀기: <b>1~4</b>로 보기 선택, <b>Enter</b>로 다음 문제', '정답·오답을 ✓ / ✗ 글자로도 표시, 오답 노트 <b>1/2 맞힘</b> 안내', '기말 기출 <b>바로 시작</b> 버튼 (3회 이상 빈출 · 2회 이상 · 안 푼 문제)', '오답이 있으면 홈 첫 버튼이 "오답 N개 다시 풀기"로 바뀜, 휴대폰 개념 페이지 아래에 문제 버튼 고정'] },
     { v: 11, date: '2026-12-14', title: '기말 오답 복습 · 메뉴 정리', items: ['홈 <b>오답 복습</b>: 기말 문제와 기말 기출에서 틀린 문제를 한곳에 모아 다시 풀기', '오답은 <b>두 번 맞혀야</b> 목록에서 빠짐 (찍어서 맞힌 경우 대비)', '메뉴 이름 정리: <b>기말 기출</b>(3·5과목 장별) · 중간 기출(1·2과목 회차별)', '함정 모음에 5과목 보안·설계 함정 9개 추가, 해설 3개 보완'] },
     { v: 10, date: '2026-12-14', title: '장별 기출 (3·5과목)', items: ['상단 메뉴 <b>장별 기출</b>: 교재 기출문제은행 3과목 1~3장 · 5과목 1~4장 168문항', '<b>빈출 필터</b> — 2회 이상 · 3회 이상 출제된 문제만 골라 풀기, 문제마다 "N회 출제" 표시', '문제마다 한 줄 해설과 <b>개념 보기</b> 링크, 표·그림은 도해로 다시 그림', '<b>자주 나오는 함정 모음</b> — 시험 직전 훑어보기용', '3과목 4장(SQL 활용)·5장(데이터 전환) 내용에 "시험 제외" 표시'] },
     { v: 9, date: '2026-12-14', title: '교수님 기말 범위 반영 (3·5과목)', items: ['교수님이 짚어 주신 3·5과목 <b>45개 항목</b>을 <span class="prof-tag">교수님 언급</span> 표시로 강조 — 목차의 빨간 점, 섹션 제목, 범위 탭에서 확인', '새 내용: 재사용·재공학·CASE, 징·네트워크 설치 구조, HSM·증발품·데이터 마이닝, 보안 약점·관리/물리/기술적 보안, 인증 5유형 예시, IDS·TCP 래퍼·허니팟·SSH·커널 로그, 집합 연산자·EQUI JOIN 등', '도해 28개 추가·보강, 예상문제 48문항 추가', '교착상태를 5과목으로 옮김 (교수님 지정 범위)', '본문 줄바꿈 정리 — 단어 중간에서 끊기지 않고 끝까지 이어지게'] },
@@ -754,7 +774,8 @@
     const d = document.createElement('dialog');
     d.className = 'upd';
     d.setAttribute('aria-labelledby', 'updT');
-    d.innerHTML = `<h2 id="updT">이런 게 업데이트되었습니다!</h2>${news.map(u => `<h3><b>${u.title}</b><span>${u.date}</span></h3><ul>${u.items.map(x => `<li>${x}</li>`).join('')}</ul>`).join('')}<form method="dialog"><button class="btn pri" autofocus>확인</button></form>`;
+    const sec = u => `<h3><b>${u.title}</b><span>${u.date}</span></h3><ul>${u.items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    d.innerHTML = `<form method="dialog" class="upd-x"><button aria-label="닫기" title="닫기">✕</button></form><h2 id="updT">이런 게 업데이트되었습니다!</h2>${sec(news[0])}${news.length > 1 ? `<details><summary>이전 소식 ${news.length - 1}개</summary>${news.slice(1).map(sec).join('')}</details>` : ''}<form method="dialog"><button class="btn pri" autofocus>확인</button></form>`;
     d.addEventListener('close', () => { try { localStorage.setItem('eip-upd', String(UPDATES[0].v)); } catch (e) { /* 무시 */ } d.remove(); });
     d.addEventListener('click', e => { if (e.target === d) d.close(); });  // 바깥 클릭으로 닫기
     document.body.appendChild(d);
