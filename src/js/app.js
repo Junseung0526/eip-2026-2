@@ -13,6 +13,9 @@
   /* 기말 시험에 안 나오는 과목 (교수님 공지): 페이지는 남기고 '시험 제외'로 표시 */
   const OUT = { 4: true };
   const outTag = sj => OUT[sj] ? ' <span class="out-tag">시험 제외</span>' : '';
+  const PROF = new Set(SCOPE.filter(x => x[0] > 2).map(x => x[2]));  // 교수님이 기말 대비로 짚어 준 주제
+  const profTag = ' <span class="prof-tag">교수님 언급</span>';
+  const withTag = h => { const i = h.lastIndexOf(' '); return h.slice(0, i + 1) + '<span class="nw">' + h.slice(i + 1) + profTag + '</span>'; };  // 배지가 혼자 줄바꿈되지 않게 마지막 단어와 묶음
   const outNote = '<div class="callout warn"><b>시험 범위 제외</b>4과목(프로그래밍 언어 활용)은 이번 기말고사에 <b>출제되지 않습니다</b>. 참고용으로만 남겨 두었으니 3·5과목을 먼저 공부하세요.</div>';
 
   /* 장·절 번호: 과목별로 그룹=장, 그룹 내 순서=절 (예: 2.3) */
@@ -86,7 +89,7 @@
       [...new Set(list.map(t => t.group))].forEach(g => {
         const items = list.filter(t => t.group === g), open = items.some(t => t.id === cur) || (!cur && GNUM[sj + g] === 1);
         h += `<details class="grp" ${open ? 'open' : ''}><summary><span class="gn">${GNUM[sj + g]}</span>${g}<span class="cnt">${items.filter(t => state.done[t.id]).length}/${items.length}</span></summary>` +
-          items.map(t => `<a class="nav-i${t.id === cur ? ' on' : ''}${state.done[t.id] ? ' done' : ''}" href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span><span>${esc(t.title)}</span></a>`).join('') + '</details>';
+          items.map(t => `<a class="nav-i${t.id === cur ? ' on' : ''}${state.done[t.id] ? ' done' : ''}" href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span><span>${esc(t.title)}</span>${PROF.has(t.id) ? '<span class="prof-dot" title="교수님 언급"></span>' : ''}</a>`).join('') + '</details>';
       });
       h += '</details>';
     });
@@ -105,10 +108,10 @@
       const list = TOPICS.filter(t => t.subj === sj);
       return `<section class="book"><h2>${SUBJ[sj]}${outTag(sj)}</h2>${OUT[sj] ? outNote : ''}` + [...new Set(list.map(t => t.group))].map(g =>
         `<div class="ch"><h3><span class="gn">${GNUM[sj + g]}</span>${g}</h3><ol>` +
-        list.filter(t => t.group === g).map(t => `<li class="${state.done[t.id] ? 'done' : ''}"><a href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span>${esc(t.title)}</a></li>`).join('') + '</ol></div>').join('') + '</section>';
+        list.filter(t => t.group === g).map(t => `<li class="${state.done[t.id] ? 'done' : ''}"><a href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span>${esc(t.title)}${PROF.has(t.id) ? profTag : ''}</a></li>`).join('') + '</ol></div>').join('') + '</section>';
     };
     return `<header class="hero"><p class="crumbs">기말 대비 3·5과목 (4과목은 시험 제외) · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
-      <p class="lead">3~5과목 핵심 주제를 개념·도해·예상문제로 정리했습니다. 1·2과목은 중간고사 범위 <b>${SCOPE.length}개 항목</b>입니다.</p>
+      <p class="lead" style="max-width:none">3~5과목 개념·도해·예상문제 정리 — <span class="prof-tag">교수님 언급</span> 표시는 기말 대비 지정 <a href="#/scope"><b>${SCOPE.filter(x => x[0] > 2).length}개 항목</b></a></p>
       <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/cards">암기카드</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
       <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})${state.answered ? ` · 정답률 ${rate}%` : ''}</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
@@ -232,8 +235,9 @@
     const i = TOPICS.indexOf(t), prev = TOPICS[i - 1], next = TOPICS[i + 1];
     const qn = QUIZ.filter(q => q.t === id).length;
     const doneBtn = `<button class="btn ${state.done[id] ? 'on' : 'pri'}" data-done>${state.done[id] ? '학습 완료 (취소)' : '학습 완료로 표시'}</button>`;
-    return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1>${esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
+    return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1>${PROF.has(id) ? withTag(esc(t.title)) : esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
       ${OUT[t.subj] ? outNote : ''}
+      ${PROF.has(id) ? '<p class="note-s"><span class="prof-tag">교수님 언급</span> 표시가 붙은 섹션이 교수님이 기말 대비로 짚어 주신 부분입니다.</p>' : ''}
       ${t.exam ? `<div class="callout exam"><b>출제 포인트</b>${t.exam}</div>` : ''}
       ${t.body}
       <div class="donebar">${doneBtn}${qn ? `<a class="btn" href="#/${t.subj > 2 ? 'final' : 'quiz'}?topic=${id}">이 주제 문제 (${qn})</a>` : ''}${t.cards.length ? `<a class="btn" href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div>
@@ -245,8 +249,9 @@
   /* ───── 시험 범위 ───── */
   function pageScope() {
     const row = ([s, label, id]) => `<div class="scope-row ${state.done[id] ? 'done' : ''}"><span class="st">${state.done[id] ? '✔' : '○'}</span><a href="#/t/${id}">${esc(label)}</a></div>`;
-    return `<h1>시험 범위 체크리스트</h1><p class="en">교수님이 수업 전날 지정해 준 항목 전체 — 클릭하면 해당 학습 페이지로 이동합니다.</p>
-      ${[...new Set(SCOPE.map(x => x[0]))].map(s => `<h2>${SUBJ[s]}</h2><div class="card">${SCOPE.filter(x => x[0] === s).map(row).join('')}</div>`).join('')}`;
+    const sjs = [...new Set(SCOPE.map(x => x[0]))].sort((a, b) => (b > 2) - (a > 2) || a - b);  // 기말(3·5과목) 먼저
+    return `<h1>시험 범위 체크리스트</h1><p class="en">교수님이 지정해 준 항목 전체 — 클릭하면 해당 학습 페이지로 이동합니다.</p><p class="note-s"><span class="prof-tag">교수님 언급</span> 학습 페이지에서는 이 표시로 찾을 수 있습니다.</p>
+      ${sjs.map(s => `<h2>${SUBJ[s]} <small>${s > 2 ? '기말 · 교수님 언급' : '중간'} · ${SCOPE.filter(x => x[0] === s).length}개</small></h2><div class="card">${SCOPE.filter(x => x[0] === s).map(row).join('')}</div>`).join('')}`;
   }
 
   /* ───── 암기카드 ───── */
@@ -499,13 +504,13 @@
   let index = null;
   function buildIndex() {
     const tmp = document.createElement('div');
-    index = TOPICS.map(t => { tmp.innerHTML = t.body; return { t, text: (t.title + ' ' + (t.en || '') + ' ' + tmp.textContent + ' ' + t.cards.map(c => c.join(' ')).join(' ')).toLowerCase() }; });
+    index = TOPICS.map(t => { tmp.innerHTML = t.body; return { t, text: (t.title + ' ' + (t.en || '') + ' ' + tmp.textContent + ' ' + t.cards.map(c => c.join(' ')).join(' ')).replace(/\u00a0/g, ' ').toLowerCase() }; });
   }
   function pageSearch(q) {
     if (!index) buildIndex();
     const k = q.trim().toLowerCase();
     if (!k) return '<h1>검색</h1><p>검색어를 입력하세요.</p>';
-    const res = index.map(x => { const pos = x.text.indexOf(k); if (pos < 0) return null; const title = x.t.title.toLowerCase().includes(k) || (x.t.en || '').toLowerCase().includes(k); return { x, score: title ? 0 : 1, pos }; }).filter(Boolean).sort((a, b) => a.score - b.score);
+    const res = index.map(x => { const pos = x.text.indexOf(k); if (pos < 0) return null; const title = x.t.title.replace(/\u00a0/g, ' ').toLowerCase().includes(k) || (x.t.en || '').toLowerCase().includes(k); return { x, score: title ? 0 : 1, pos }; }).filter(Boolean).sort((a, b) => a.score - b.score);
     return `<h1>검색: "${esc(q)}"</h1><p>${res.length}건</p>${res.map(({ x, pos }) => `<a class="sr" href="#/t/${x.t.id}"><b>${esc(x.t.title)}</b> <small>${SUBJ[x.t.subj]}</small><br><small>…${esc(x.text.slice(Math.max(0, pos - 30), pos + 70))}…</small></a>`).join('') || '<p>결과가 없습니다.</p>'}`;
   }
 
@@ -527,7 +532,7 @@
     const box = $('#tocList');
     if (!box) return;
     if (hs.length < 2) { $('.toc', main).style.display = 'none'; return; }
-    box.innerHTML = hs.map((h, i) => { h.id = 'sec-' + i; return `<a href="#/t/${esc(main.dataset.cur)}" data-s="sec-${i}" class="${h.tagName === 'H3' ? 'sub' : ''}">${esc(h.textContent.replace(/\s+/g, ' ').trim())}</a>`; }).join('');
+    box.innerHTML = hs.map((h, i) => { h.id = 'sec-' + i; const pk = h.querySelector('.prof-tag'), c = h.cloneNode(true); c.querySelectorAll('.prof-tag').forEach(x => x.remove()); const txt = c.textContent; return `<a href="#/t/${esc(main.dataset.cur)}" data-s="sec-${i}" class="${h.tagName === 'H3' ? 'sub' : ''}${pk ? ' pk' : ''}">${esc(txt.replace(/\s+/g, ' ').trim())}</a>`; }).join('');
     $$('a', box).forEach(a => a.onclick = e => { e.preventDefault(); $('#' + a.dataset.s).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     if (!('IntersectionObserver' in window)) return;
     const links = Object.fromEntries($$('a', box).map(a => [a.dataset.s, a]));
@@ -660,6 +665,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 9, date: '2026-12-14', title: '교수님 기말 범위 반영 (3·5과목)', items: ['교수님이 짚어 주신 3·5과목 <b>45개 항목</b>을 <span class="prof-tag">교수님 언급</span> 표시로 강조 — 목차의 빨간 점, 섹션 제목, 범위 탭에서 확인', '새 내용: 재사용·재공학·CASE, 징·네트워크 설치 구조, HSM·증발품·데이터 마이닝, 보안 약점·관리/물리/기술적 보안, 인증 5유형 예시, IDS·TCP 래퍼·허니팟·SSH·커널 로그, 집합 연산자·EQUI JOIN 등', '도해 28개 추가·보강, 예상문제 48문항 추가', '교착상태를 5과목으로 옮김 (교수님 지정 범위)', '본문 줄바꿈 정리 — 단어 중간에서 끊기지 않고 끝까지 이어지게'] },
     { v: 8, date: '2026-12-07', title: '4과목 시험 범위 제외', items: ['4과목(프로그래밍 언어 활용)은 기말고사에 <b>출제되지 않습니다</b> — 목차·학습 페이지에 "시험 제외" 표시', '기말 문제의 <b>전체</b>·<b>모의고사</b>는 3·5과목만 출제 (4과목은 범위에서 직접 선택 가능)', '홈의 자주 나오는 주제와 "학습 시작"에서 4과목 제외'] },
     { v: 7, date: '2026-12-04', title: '기말 추천 강의 (유튜브)', items: ['홈에 3~5과목 추천 유튜브 강의 33개 — 한 줄로 계속 흘러가고 "전체 보기"로 펼치기', '마우스를 올리면 큰 미리보기가 튀어나오고, 누르면 페이지 안에서 바로 재생'] },
     { v: 6, date: '2026-12-04', title: 'Safari 도해 글자 정렬', items: ['맥·아이폰 Safari에서 도해 글자가 도형 위쪽으로 치우치던 문제 수정'] },

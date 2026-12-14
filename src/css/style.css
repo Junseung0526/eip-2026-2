@@ -95,7 +95,7 @@ h2.plain{counter-increment:none}
 h3{font-size:17.5px;margin:32px 0 8px;font-weight:700;letter-spacing:-.01em}
 h4{font-size:12px;margin:16px 0 4px;color:var(--muted);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
 p{margin:12px 0}
-.article>p,.article>ul,.article>ol{max-width:46em}
+.article>p,.article>ul,.article>ol{max-width:none}
 ul,ol{padding-left:22px;margin:10px 0}
 li{margin:5px 0}
 li::marker{color:var(--muted)}
@@ -757,3 +757,21 @@ body.ask-on .ask{display:block}
 .sjd>summary.subj{align-items:flex-start;gap:8px}
 .subj .out-tag{margin-left:2px}
 .book h2 .out-tag{font-size:12px;vertical-align:3px}
+/* 교수님 언급(기말 대비 지정) 표시 — 눈에 잘 띄게 채운 배지 + 섹션 제목 강조 */
+.prof-tag{display:inline-block;white-space:nowrap;vertical-align:2px;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--e);color:#fff;font-family:var(--sans);font-size:11.5px;line-height:1.6;font-weight:700;letter-spacing:0;text-transform:none;font-style:normal}
+.prof-tag::before{content:'★ '}
+.article h3:has(.prof-tag){border-left:4px solid var(--e);background:var(--e-bg);padding:6px 12px;border-radius:0 6px 6px 0}
+.article h1 .prof-tag{font-size:13px;vertical-align:5px}
+td .prof-tag{font-size:10.5px;padding:0 6px;margin-left:6px}
+.callout .prof-tag{margin-left:6px}
+.nav-i .prof-dot{flex:none;align-self:center;margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--e)}
+.toc a.pk::after{content:'\00a0★';color:var(--e);font-weight:700}
+.scope-row .prof-tag{font-size:10.5px;padding:0 6px}
+/* 한글 줄바꿈: 단어(어절) 중간에서 끊지 않기 — 긴 영문·코드는 넘치면 끊음 */
+body{word-break:keep-all;overflow-wrap:break-word}
+.subj>span:last-child,.grp .cnt,.nav-i .nn{white-space:nowrap}
+pre,code,.mono{word-break:normal;overflow-wrap:normal}
+.note-s .prof-tag,.en .prof-tag{margin-left:0;margin-right:4px}
+.nw{white-space:nowrap}
+.article h2 small{white-space:nowrap}
+html[data-theme=dark] .prof-tag{background:#da3633;color:#fff}

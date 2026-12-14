@@ -6,9 +6,13 @@ window.H = {
   tip: h => `<div class="callout tip"><b>참고</b>${h}</div>`,
   warn: h => `<div class="callout warn"><b>구분 주의</b>${h}</div>`,
   mn: h => `<div class="callout mn"><b>암기 요령</b>${h}</div>`,
+  /* 교수님이 기말 대비로 짚어 준 항목 표시 */
+  pk: '<span class="prof-tag">교수님 언급</span>',
+  ph: t => { t = t.replace(/ ([·→]) /g, '\u00a0$1 '); const i = t.lastIndexOf(' '); return `<h3>${t.slice(0, i + 1)}<span class="nw">${t.slice(i + 1)} <span class="prof-tag">교수님 언급</span></span></h3>`; },
   tbl: (head, rows) => `<div class="tw"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<td class="k">${c}</td>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`,
 };
-window.addTopic = t => window.TOPICS.push(t);
+/* 줄 첫머리에 '·', '→'가 오지 않게 앞 단어에 붙여 둔다 (NBSP) */
+window.addTopic = t => { t.title = t.title.replace(/ ([·→/]) /g, '\u00a0$1 '); window.TOPICS.push(t); };
 (function () {
   const { fig, exam, tip, warn, mn, tbl } = H;
   const G1 = '소프트웨어 개발 모형', G2 = '요구사항 확인', G3 = 'UML';
