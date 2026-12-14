@@ -813,5 +813,35 @@
     try { d.showModal(); d.scrollTop = 0; } catch (e) { d.remove(); }  // 확인 버튼 autofocus로 맨 아래로 스크롤되는 것 되돌림
   }
   showUpdates();
+
+  /* 이스터 에그: D-day 배지를 2초 안에 5번 누르거나, 입력칸 밖에서 'pass'를 치면 합격 부적이 나옴 */
+  function amulet() {
+    if ($('dialog.amulet') || typeof HTMLDialogElement !== 'function') return;
+    const pick = SCOPE.filter(x => x[0] > 2), sp = pick[Math.floor(Math.random() * pick.length)];
+    const d = document.createElement('dialog');
+    d.className = 'upd amulet'; d.setAttribute('aria-label', '합격 부적');
+    d.innerHTML = `<form method="dialog" class="upd-x"><button aria-label="닫기" title="닫기">✕</button></form>
+      <svg viewBox="0 0 160 240" width="150" role="img" aria-label="정보처리기사 합격 부적"><rect x="6" y="6" width="148" height="228" rx="4" fill="#f6d75a" stroke="#c9302c" stroke-width="3"/><rect x="16" y="16" width="128" height="208" fill="none" stroke="#c9302c" stroke-width="1.5"/>
+      <text x="80" y="62" text-anchor="middle" font-size="34" font-weight="800" fill="#c9302c">必</text><text x="80" y="112" text-anchor="middle" font-size="34" font-weight="800" fill="#c9302c">合</text><text x="80" y="162" text-anchor="middle" font-size="34" font-weight="800" fill="#c9302c">格</text>
+      <rect x="52" y="178" width="56" height="34" rx="3" fill="#c9302c"/><text x="80" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#f6d75a">정처기</text></svg>
+      <h2>합격 부적 획득!</h2><p>D-day까지 이 주문 하나만 더 외우세요:</p><p><a href="#/t/${sp[2]}"><b>${esc(sp[1])}</b></a></p>
+      <form method="dialog"><button class="btn pri" autofocus>받았습니다 🙏</button></form>`;
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('a')) d.close(); });
+    document.body.appendChild(d);
+    try { d.showModal(); } catch (e) { d.remove(); return; }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 24; i++) {
+      const c = d.appendChild(Object.assign(document.createElement('span'), { className: 'confetti', textContent: ['🎉', '✨', '💯', '🍀'][i % 4] }));
+      c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .6 + 's';
+      setTimeout(() => c.remove(), 2600);
+    }
+  }
+  { let hits = [], typed = '';
+    $('.dday')?.addEventListener('click', () => { const t = Date.now(); hits = hits.filter(x => t - x < 2000).concat(t); if (hits.length >= 5) { hits = []; amulet(); } });
+    document.addEventListener('keydown', e => {
+      if (e.target.closest('input,textarea,select') || e.key.length !== 1) return;
+      typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === 'pass') amulet();
+    });
+  }
   $('#updLog')?.addEventListener('click', () => showUpdates(true));
 })();
