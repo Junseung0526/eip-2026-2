@@ -27,10 +27,10 @@
 
   /* ───── 상태 저장 (localStorage 불가 환경 대비) ───── */
   const KEY = 'eip-state-v1';
-  let state = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {}, days: {} };
+  let state = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, hit: {}, answered: 0, correct: 0, known: {}, days: {} };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 무시 */ }
   // 저장값이 손상돼도 앱이 멈추지 않게 각 항목의 형태를 기본값 기준으로 맞춤
-  { const D = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, answered: 0, correct: 0, known: {}, days: {} };
+  { const D = { done: {}, wrong: [], pastWrong: [], pastDone: [], pick: {}, hit: {}, answered: 0, correct: 0, known: {}, days: {} };
     Object.keys(D).forEach(k => { const v = state[k], d = D[k];
       if (Array.isArray(d) ? !Array.isArray(v) : typeof d === 'number' ? !Number.isFinite(v) : (!v || typeof v !== 'object' || Array.isArray(v))) state[k] = d; }); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ } };
@@ -112,7 +112,7 @@
     };
     return `<header class="hero"><p class="crumbs">기말 대비 3·5과목 (4과목은 시험 제외) · 1·2과목은 중간고사 지정 범위</p><h1>정보처리기사 학습 노트</h1>
       <p class="lead" style="max-width:none">3~5과목 개념·도해·예상문제 정리 — <span class="prof-tag">교수님 언급</span> 표시는 기말 대비 지정 <a href="#/scope"><b>${SCOPE.filter(x => x[0] > 2).length}개 항목</b></a></p>
-      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/cards">암기카드</a></div></header>
+      <div class="hero-act">${next ? `<a class="btn pri" href="#/t/${next.id}" title="${esc(next.title)}">${done ? '이어서 학습' : '학습 시작'} · ${SUBJ[next.subj].split(' · ')[0]} ${NUM[next.id]} →</a>` : ''}<a class="btn" href="#/final">기말 문제풀이</a><a class="btn" href="#/pastch">기말 기출</a><a class="btn" href="#/review">오답 복습 (${reviewList().length})</a><a class="btn" href="#/cards">암기카드</a></div></header>
       ${glSeen() ? '' : `<aside class="gl-promo" role="region" aria-label="영어 병기 안내"><button type="button" class="gl-x" data-gl-x aria-label="닫기" title="닫기">✕</button><div class="gl-t"><span class="gl-tag">NEW</span><h2>영어 용어도 같이 외우세요</h2><p>정처기 필기에는 <b>Coupling · Encapsulation · Waterfall</b> 같은 영어 용어가 자주 나옵니다. 보이는 방식을 골라 보세요.</p></div><div class="seg" role="group" aria-label="영어 병기 방식">${GL_MODES.map(m => `<button type="button" data-gl-set="${m[0]}">${m[2] === '호버' ? '마우스 올리면' : m[2] === '항상' ? '항상 보이기' : '끄기'}</button>`).join('')}</div><small>언제든 상단 바의 <b>EN</b> 버튼으로 바꿀 수 있어요</small></aside>`}
       <div class="stat"><div class="card hl"><div class="n">${ddayText()}</div><div class="l">기말 12/21(월) 09:00</div></div><div class="card"><div class="n">${state.days[dayKey()] || 0}</div><div class="l">오늘 푼 문제 · 연속 ${streak()}일</div></div><div class="card"><div class="n">${pct}%</div><div class="l">학습 진도 (${done}/${tot})${state.answered ? ` · 정답률 ${rate}%` : ''}</div></div><div class="card"><div class="n">${state.wrong.length}</div><div class="l">오답 노트</div></div></div>
       <h2 class="plain">기말 자주 나오는 주제 (3·5과목)</h2><ul class="quick">${FIN_HOT.filter(([id]) => byId[id]).map(([id, l]) => `<li><a href="#/t/${id}">${l}</a></li>`).join('')}</ul>
@@ -347,8 +347,9 @@
         state.days[dayKey()] = (state.days[dayKey()] || 0) + 1;  // 오늘 푼 문제 수(기출 포함)
         const wid = q.wid || q.id;
         if (past && !state.pastDone.includes(wid)) state.pastDone.push(wid);
-        if (right) state[note] = state[note].filter(w => w !== wid);
-        else { state.pick[wid] = k; if (!state[note].includes(wid)) state[note].push(wid); }
+        // 오답 노트의 문제는 두 번 맞혀야 빠진다 (찍어서 맞힌 경우 대비)
+        if (right) { if (state[note].includes(wid) && (state.hit[wid] = (state.hit[wid] || 0) + 1) >= 2) { state[note] = state[note].filter(w => w !== wid); delete state.hit[wid]; } }
+        else { state.pick[wid] = k; delete state.hit[wid]; if (!state[note].includes(wid)) state[note].push(wid); }
         save();
         $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}${q.t ? ` <a href="#/t/${q.t}">개념 보기 →</a>` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div>${askBox(q, k)}<button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
         $('#qNext').onclick = () => { i++; show(); };
@@ -361,7 +362,7 @@
   /* ───── 오답 노트 보기: 문제 · 내 답 · 정답 · 해설을 한눈에 ───── */
   function reviewCard(q, del) {
     const past = q.src === 'past', mine = state.pick[q.wid || q.id];
-    return `<div class="card rv"><div class="q-head"><span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
+    return `<div class="card rv"><div class="q-head"><span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}</span>${del ? `<button class="rv-del" data-del="${q.wid || q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
       <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${(q.svg || []).map(x => `<div class="q-fig">${x}</div>`).join('')}
       <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
       ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${q.t ? ` <a href="#/t/${q.t}">개념 보기 →</a>` : ''}</div>` : ''}${askBox(q, mine)}</div>`;
@@ -401,8 +402,9 @@
     if (!list.length) return;
     $('#nRetry').onclick = retry;
     $$('[data-del]', area).forEach(b => b.onclick = () => {
-      state[key] = state[key].filter(w => w !== b.dataset.del); save();
-      showNote(key, list.filter(q => q.id !== b.dataset.del), groupOf, retry);
+      const q = list.find(x => String(x.wid || x.id) === b.dataset.del), k = typeof key === 'function' ? key(q) : key;
+      state[k] = state[k].filter(w => String(w) !== b.dataset.del); delete state.hit[b.dataset.del]; save();
+      showNote(key, list.filter(x => x !== q), groupOf, retry);
     });
     area.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -433,14 +435,30 @@
     ['데이터 사전은 사용자가 수정·검색 불가', '검색(SELECT)은 가능, 갱신은 DBMS가 자동으로'],
     ['로킹 단위가 작으면 병행성이 낮다', '단위가 작을수록 병행성↑ 오버헤드↑ / 클수록 병행성↓ 오버헤드↓'],
     ['공개키 방식은 사용자가 늘면 키가 많아진다', '그건 대칭키(n(n-1)/2개). 공개키는 1인당 2개(2n)'],
-    ['SHA · MD5는 암호화 기법', '해시(복호화 불가). DES·AES는 블록 대칭키, RSA는 공개키'],
+    ['SHA · MD5는 복호화할 수 있는 암호', '일방향 해시(복호화 불가). DES·AES는 블록 대칭키, RSA는 공개키'],
+    ['Smurf는 멀티캐스트를 이용', 'Smurf = 브로드캐스트로 ICMP 응답을 몰아줌. Land = 출발지 IP = 목적지 IP'],
+    ['지문은 소유 기반 / 패턴·QR은 존재 기반', '지식(PW·PIN) · 소유(카드·OTP·토큰) · 존재(지문·홍채) · 행위(서명·음성)'],
+    ['DAS는 네트워크로 파일 접근·저장장치 공유', 'DAS = 서버에 직접 연결, NAS = 네트워크로 파일 접근, SAN = 저장장치 공유·단일화'],
+    ['은행원 알고리즘 = 예방(Prevention)', '은행원 알고리즘 = 회피(Avoidance)'],
+    ['σ는 열, π는 행 추출', 'σ(Select) = 행(수평), π(Project) = 열(수직)'],
+    ['트랜잭션 인터페이스 설계는 물리 설계', '트랜잭션 인터페이스·스키마 평가 = 논리 설계, 레코드 양식·접근 경로 = 물리 설계'],
+    ['상위 CASE가 전체 소스 코드 생성', '코드 생성은 하위 CASE. 상위 CASE = 모델 모순 검사·오류 검증·DFD 작성'],
+    ['CMMI 단계에 반복이 있다', 'CMMI = 초기 · 관리 · 정의 · 정량적 관리 · 최적화'],
     ['RIP는 EGP', 'RIP·OSPF는 IGP. RIP = 홉 수 최대 15, OSPF = Dijkstra'],
     ['프레임워크는 사용자 코드가 흐름을 제어', '제어의 역전 — 프레임워크가 흐름을 제어'],
     ['COCOMO는 UFP를 계산한다', 'UFP는 FP 기법. COCOMO = LOC 기반, 조직형·반분리형·내장형'],
     ['HIDS는 외부 침입 감시', 'HIDS = 호스트(내부) 감시, NIDS = 네트워크(외부) 감시'],
   ].map(([a, b]) => `<tr><td>✗ ${a}</td><td>${b}</td></tr>`).join('')}</table></div></details>`;
+  /* 기말 오답 복습: 기말 예상문제(wrong)와 기말 기출(pastWrong)을 화면에서만 합친다 — 저장은 따로 */
+  const reviewList = () => QUIZ.filter(q => byId[q.t].subj > 2 && !OUT[byId[q.t].subj] && state.wrong.includes(q.id)).concat(PCH_ALL.filter(q => state.pastWrong.includes(q.id)));
+  function pageReview() {
+    return `<div class="qwrap"><h1>기말 오답 복습</h1><p class="en">기말 문제와 기말 기출에서 틀린 문제를 한곳에 모았습니다. 오답은 <b>두 번 맞혀야</b> 목록에서 빠집니다.</p><div id="qArea"></div></div>`;
+  }
+  function initReview() {
+    showNote(q => q.src === 'past' ? 'pastWrong' : 'wrong', reviewList(), q => q.src === 'past' ? q.tag.replace(/ \d+번$/, '') : SUBJ[byId[q.t].subj] + ' 예상문제', () => run(reviewList().sort(() => Math.random() - .5)));
+  }
   function pagePastCh() {
-    return `<div class="qwrap"><h1>장별 기출</h1><p class="en">3·5과목 기출문제은행 (교재 장별 문제 ${PCH_ALL.length}문항)</p>
+    return `<div class="qwrap"><h1>기말 기출</h1><p class="en">3·5과목 장별 기출문제은행 (교재 장별 문제 ${PCH_ALL.length}문항)</p>
       <div class="card"><div style="display:grid;gap:10px">
         <label>범위 <select id="cRound">${PCH.map(e => `<option value="${e.id}">${e.title} (${e.qs.length})</option>`).join('')}<option value="s3">3과목 전체</option><option value="s5">5과목 전체</option><option value="all">전체</option></select></label>
         <label>빈출 <select id="cHot"><option value="0">전부</option><option value="2">2회 이상 출제 (${PCH_ALL.filter(q => q.seen.length >= 2).length})</option><option value="3">3회 이상 출제 (${PCH_ALL.filter(q => q.seen.length >= 3).length})</option></select></label>
@@ -470,15 +488,15 @@
   const dupChip = q => q.seen && q.seen.length > 1 ? `<span class="chip e" title="${esc(q.seen.map(x => x.tag).join(', '))}">${q.seen.length}회 출제</span>` : '';
   function pagePast() {
     const src = '<a href="https://www.sinagong.co.kr/pds/001001001/books" target="_blank" rel="noopener">시나공 자료실</a>';
-    return `<div class="qwrap"><h1>기출문제</h1><p class="en">2024~2025년 정보처리기사 필기 1·2과목 (회차당 40문항). 출처: ${src}</p>
+    return `<div class="qwrap"><h1>중간 기출</h1><p class="en">2024~2025년 정보처리기사 필기 1·2과목 (회차당 40문항). 출처: ${src}</p>
       <div class="callout warn"><b>출처 · 이용 범위</b>문제와 정답은 ${src}에서 내려받은 「정보처리기사 필기 기출문제」 PDF(길벗 시나공)에서 옮겼습니다.</div>
       ${PAST.length ? `<div class="card"><div style="display:grid;gap:10px">
         <label>회차 <select id="pRound">${PAST.map(e => `<option value="${e.id}">${e.title}</option>`).join('')}<option value="all">전체 회차 (중복 제외 ${PAST_UNIQ.length}문항)</option></select></label>
         <label>과목 <select id="pSubj"><option value="0">1·2과목</option><option value="1">1과목 · 소프트웨어 설계</option><option value="2">2과목 · 소프트웨어 개발</option></select></label>
         <label>문제 <select id="pOnly"><option value="0">전부</option><option value="1">안 푼 문제만</option></select></label>
         <label>순서 <select id="pOrder"><option value="shuf">섞기</option><option value="orig">시험지 순서</option></select></label>
-        <p class="en" style="margin:0">푼 문제 ${state.pastDone.length} / ${PAST_UNIQ.length} (중복 제외)</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pGo">시작</button><button class="btn" id="pNote">기출 오답 노트 보기 (${state.pastWrong.length})</button></div></div></div><div id="qArea"></div>`
+        <p class="en" style="margin:0">푼 문제 ${PAST_UNIQ.filter(q => state.pastDone.includes(q.id)).length} / ${PAST_UNIQ.length} (중복 제외)</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pGo">시작</button><button class="btn" id="pNote">기출 오답 노트 보기 (${PAST_UNIQ.filter(q => state.pastWrong.includes(q.id)).length})</button></div></div></div><div id="qArea"></div>`
       : '<div class="callout exam"><b>데이터 없음</b><code>python3 src/scripts/extract-past.py &lt;PDF…&gt;</code>로 <code>src/js/data/past.local.js</code>를 만든 뒤 로컬에서 여세요.</div>'}</div>`;
   }
   function initPast() {
@@ -684,6 +702,7 @@
     else if (a === 'quiz' || a === 'final') { html = pageQuiz(params, a === 'final'); after = initQuiz; }
     else if (a === 'past') { html = pagePast(); after = initPast; }
     else if (a === 'pastch') { html = pagePastCh(); after = initPastCh; }
+    else if (a === 'review') { html = pageReview(); after = initReview; }
     else if (a === 'cards') { const r = pageCards(params); html = r.html; after = () => initCards(r.deck); }
     else if (a === 'cheat') html = pageCheat();
     else if (a === 'search') html = pageSearch(params.get('q') || '');
@@ -716,6 +735,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 11, date: '2026-12-14', title: '기말 오답 복습 · 메뉴 정리', items: ['홈 <b>오답 복습</b>: 기말 문제와 기말 기출에서 틀린 문제를 한곳에 모아 다시 풀기', '오답은 <b>두 번 맞혀야</b> 목록에서 빠짐 (찍어서 맞힌 경우 대비)', '메뉴 이름 정리: <b>기말 기출</b>(3·5과목 장별) · 중간 기출(1·2과목 회차별)', '함정 모음에 5과목 보안·설계 함정 9개 추가, 해설 3개 보완'] },
     { v: 10, date: '2026-12-14', title: '장별 기출 (3·5과목)', items: ['상단 메뉴 <b>장별 기출</b>: 교재 기출문제은행 3과목 1~3장 · 5과목 1~4장 168문항', '<b>빈출 필터</b> — 2회 이상 · 3회 이상 출제된 문제만 골라 풀기, 문제마다 "N회 출제" 표시', '문제마다 한 줄 해설과 <b>개념 보기</b> 링크, 표·그림은 도해로 다시 그림', '<b>자주 나오는 함정 모음</b> — 시험 직전 훑어보기용', '3과목 4장(SQL 활용)·5장(데이터 전환) 내용에 "시험 제외" 표시'] },
     { v: 9, date: '2026-12-14', title: '교수님 기말 범위 반영 (3·5과목)', items: ['교수님이 짚어 주신 3·5과목 <b>45개 항목</b>을 <span class="prof-tag">교수님 언급</span> 표시로 강조 — 목차의 빨간 점, 섹션 제목, 범위 탭에서 확인', '새 내용: 재사용·재공학·CASE, 징·네트워크 설치 구조, HSM·증발품·데이터 마이닝, 보안 약점·관리/물리/기술적 보안, 인증 5유형 예시, IDS·TCP 래퍼·허니팟·SSH·커널 로그, 집합 연산자·EQUI JOIN 등', '도해 28개 추가·보강, 예상문제 48문항 추가', '교착상태를 5과목으로 옮김 (교수님 지정 범위)', '본문 줄바꿈 정리 — 단어 중간에서 끊기지 않고 끝까지 이어지게'] },
     { v: 8, date: '2026-12-07', title: '4과목 시험 범위 제외', items: ['4과목(프로그래밍 언어 활용)은 기말고사에 <b>출제되지 않습니다</b> — 목차·학습 페이지에 "시험 제외" 표시', '기말 문제의 <b>전체</b>·<b>모의고사</b>는 3·5과목만 출제 (4과목은 범위에서 직접 선택 가능)', '홈의 자주 나오는 주제와 "학습 시작"에서 4과목 제외'] },
