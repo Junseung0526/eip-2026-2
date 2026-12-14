@@ -350,7 +350,7 @@
         if (right) state[note] = state[note].filter(w => w !== wid);
         else { state.pick[wid] = k; if (!state[note].includes(wid)) state[note].push(wid); }
         save();
-        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div>${askBox(q, k)}<button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
+        $('#qExp').innerHTML = `<div class="callout ${right ? 'tip' : 'exam'}"><b>${right ? '정답' : '오답'}</b>${past ? `정답은 ${'①②③④'[q.a]} ${esc(q.opts[q.a])}${q.exp ? `<br>${esc(q.exp)}` : ''}${q.t ? ` <a href="#/t/${q.t}">개념 보기 →</a>` : ''}` : `${esc(q.exp)} <a href="#/t/${q.t}">개념 보기 →</a>`}</div>${askBox(q, k)}<button class="btn pri" id="qNext">${i + 1 < qs.length ? '다음 문제' : '결과 보기'}</button>`;
         $('#qNext').onclick = () => { i++; show(); };
       });
     };
@@ -364,7 +364,7 @@
     return `<div class="card rv"><div class="q-head"><span><span class="chip a">${past ? esc(q.tag) : esc(byId[q.t].title)}</span>${dupChip(q)}</span>${del ? `<button class="rv-del" data-del="${q.id}" title="오답 노트에서 빼기">✓ 외웠음</button>` : ''}</div>
       <div class="rv-q">${esc(q.q)}</div>${(q.img || []).map(src => `<img class="q-img" src="${src}" alt="문제 그림">`).join('')}${(q.svg || []).map(x => `<div class="q-fig">${x}</div>`).join('')}
       <ol class="rv-opts">${q.opts.map((o, k) => `<li class="${k === q.a ? 'ok' : k === mine ? 'no' : ''}"><span>${'①②③④⑤'[k]}</span>${esc(o)}${k === q.a ? '<em>정답</em>' : k === mine ? '<em>내 답</em>' : ''}</li>`).join('')}</ol>
-      ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${past ? '' : ` <a href="#/t/${q.t}">개념 보기 →</a>`}</div>` : ''}${askBox(q, mine)}</div>`;
+      ${q.exp ? `<div class="rv-exp">${esc(q.exp)}${q.t ? ` <a href="#/t/${q.t}">개념 보기 →</a>` : ''}</div>` : ''}${askBox(q, mine)}</div>`;
   }
 
   /* ───── 더 물어보기: 로컬 serve.py 의 /ask 가 claude -p 로 답한다 (Pages 에선 숨김) ───── */
@@ -410,21 +410,49 @@
   /* ───── 기출문제  ───── */
   const PAST = (window.PAST || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `p${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: ((window.PAST_EXP || {})[e.id] || [])[q.n - 1] || '', subj: q.subj, q: q.q, opts: q.o, a: q.a - 1, img: q.img, svg: q.svg })) }));
   /* 3·5과목 장별 기출 (교재 기출문제은행): 기출 오답·푼 기록 저장소를 같이 쓴다 */
-  const PCH = (window.PAST_CH || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `c${e.id}-${q.n}`, wid: `c${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: '', subj: e.subj, q: q.q, opts: q.o, a: q.a - 1, svg: q.svg })) }));
+  const PCH = (window.PAST_CH || []).map(e => ({ ...e, qs: e.qs.map(q => ({ id: `c${e.id}-${q.n}`, wid: `c${e.id}-${q.n}`, src: 'past', tag: `${e.title} ${q.n}번`, exp: q.exp, t: q.t, subj: e.subj, q: q.q, opts: q.o, a: q.a - 1, svg: q.svg, seen: q.y.map(y => ({ tag: `20${y.replace('.', '년 ')}월` })) })) }));
   const PCH_ALL = PCH.flatMap(e => e.qs);
+  /* 기출에서 반복되는 오답 함정 (시험 직전 훑어보기용) */
+  const TRAPS = `<details class="card"><summary><b>자주 나오는 함정 모음</b> — 시험 직전에 훑어보기</summary><div class="tw"><table><tr><th>틀린 말 (함정)</th><th>바른 말</th></tr>${[
+    ['뷰는 물리적으로 존재한다', '뷰는 가상 테이블 — 논리적으로만 존재, 삽입·갱신·삭제에 제약 있음'],
+    ['기본 테이블을 지워도 뷰는 남는다', '기본 테이블을 지우면 뷰도 같이 삭제'],
+    ['속성의 수 = Cardinality', '속성(열) 수 = 차수(Degree), 튜플(행) 수 = 카디널리티'],
+    ['튜플에는 순서가 있다', '튜플은 순서 없음, 중복 없음, 속성 값은 원자값'],
+    ['외래키는 NULL을 가질 수 없다', 'NULL 불가는 기본키(개체 무결성). 외래키는 NULL 가능'],
+    ['유일성만 만족 = 후보키', '유일성만 = 슈퍼키, 유일성 + 최소성 = 후보키'],
+    ['결정자가 모두 후보키 = 4NF', '그건 BCNF. 4NF = 다치 종속 제거, 5NF = 조인 종속 제거'],
+    ['카티션 프로덕트: 차수·카디널리티 모두 곱한다', '차수는 더하고, 카디널리티는 곱한다'],
+    ['관계대수는 프레디킷 해석 기반', '프레디킷 해석 기반은 관계해석(비절차적). 관계대수는 절차적'],
+    ['이상 = 삽입·삭제·갱신·검색', '이상은 삽입·삭제·갱신 3가지뿐'],
+    ['Commit·Rollback = 일관성 보장', 'Commit·Rollback = 원자성 보장'],
+    ['DISTINCT는 WHERE 절에 쓴다', 'DISTINCT는 SELECT 절에 쓴다'],
+    ['BETWEEN 170 OR 180', 'BETWEEN 170 AND 180 (양 끝 포함: >= AND <=)'],
+    ['GRANT·REVOKE는 DDL', 'GRANT·REVOKE는 DCL. CREATE·ALTER·DROP이 DDL'],
+    ['DROP ... RESTRICT면 참조하는 것까지 삭제', 'RESTRICT = 참조 중이면 삭제 거부, CASCADE = 연쇄 삭제'],
+    ['인덱스는 사용자가 변경할 수 없다 / 추가는 ADD', '사용자가 CREATE INDEX · DROP INDEX로 관리'],
+    ['데이터 사전은 사용자가 수정·검색 불가', '검색(SELECT)은 가능, 갱신은 DBMS가 자동으로'],
+    ['로킹 단위가 작으면 병행성이 낮다', '단위가 작을수록 병행성↑ 오버헤드↑ / 클수록 병행성↓ 오버헤드↓'],
+    ['공개키 방식은 사용자가 늘면 키가 많아진다', '그건 대칭키(n(n-1)/2개). 공개키는 1인당 2개(2n)'],
+    ['SHA · MD5는 암호화 기법', '해시(복호화 불가). DES·AES는 블록 대칭키, RSA는 공개키'],
+    ['RIP는 EGP', 'RIP·OSPF는 IGP. RIP = 홉 수 최대 15, OSPF = Dijkstra'],
+    ['프레임워크는 사용자 코드가 흐름을 제어', '제어의 역전 — 프레임워크가 흐름을 제어'],
+    ['COCOMO는 UFP를 계산한다', 'UFP는 FP 기법. COCOMO = LOC 기반, 조직형·반분리형·내장형'],
+    ['HIDS는 외부 침입 감시', 'HIDS = 호스트(내부) 감시, NIDS = 네트워크(외부) 감시'],
+  ].map(([a, b]) => `<tr><td>✗ ${a}</td><td>${b}</td></tr>`).join('')}</table></div></details>`;
   function pagePastCh() {
     return `<div class="qwrap"><h1>장별 기출</h1><p class="en">3·5과목 기출문제은행 (교재 장별 문제 ${PCH_ALL.length}문항)</p>
       <div class="card"><div style="display:grid;gap:10px">
         <label>범위 <select id="cRound">${PCH.map(e => `<option value="${e.id}">${e.title} (${e.qs.length})</option>`).join('')}<option value="s3">3과목 전체</option><option value="s5">5과목 전체</option><option value="all">전체</option></select></label>
+        <label>빈출 <select id="cHot"><option value="0">전부</option><option value="2">2회 이상 출제 (${PCH_ALL.filter(q => q.seen.length >= 2).length})</option><option value="3">3회 이상 출제 (${PCH_ALL.filter(q => q.seen.length >= 3).length})</option></select></label>
         <label>문제 <select id="cOnly"><option value="0">전부</option><option value="1">안 푼 문제만</option></select></label>
         <label>순서 <select id="cOrder"><option value="orig">교재 순서</option><option value="shuf">섞기</option></select></label>
         <p class="en" style="margin:0">푼 문제 ${PCH_ALL.filter(q => state.pastDone.includes(q.id)).length} / ${PCH_ALL.length}</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cGo">시작</button><button class="btn" id="cNote">오답 노트 보기 (${PCH_ALL.filter(q => state.pastWrong.includes(q.id)).length})</button></div></div></div><div id="qArea"></div></div>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cGo">시작</button><button class="btn" id="cNote">오답 노트 보기 (${PCH_ALL.filter(q => state.pastWrong.includes(q.id)).length})</button></div></div></div>${TRAPS}<div id="qArea"></div></div>`;
   }
   function initPastCh() {
     $('#cGo').onclick = () => {
-      const r = $('#cRound').value, only = $('#cOnly').value === '1';
-      const qs = (r === 'all' ? PCH_ALL : r[0] === 's' && r.length === 2 ? PCH_ALL.filter(q => q.subj === +r[1]) : PCH.find(e => e.id === r).qs).filter(q => !(only && state.pastDone.includes(q.id)));
+      const r = $('#cRound').value, only = $('#cOnly').value === '1', hot = +$('#cHot').value;
+      const qs = (r === 'all' ? PCH_ALL : r[0] === 's' && r.length === 2 ? PCH_ALL.filter(q => q.subj === +r[1]) : PCH.find(e => e.id === r).qs).filter(q => q.seen.length >= hot && !(only && state.pastDone.includes(q.id)));
       if (!qs.length) { $('#qArea').innerHTML = '<div class="callout tip"><b>다 풀었습니다</b>이 범위에 안 푼 문제가 없습니다.</div>'; return; }
       run($('#cOrder').value === 'shuf' ? qs.slice().sort(() => Math.random() - .5) : qs);
     };
@@ -688,6 +716,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 10, date: '2026-12-14', title: '장별 기출 (3·5과목)', items: ['상단 메뉴 <b>장별 기출</b>: 교재 기출문제은행 3과목 1~3장 · 5과목 1~4장 168문항', '<b>빈출 필터</b> — 2회 이상 · 3회 이상 출제된 문제만 골라 풀기, 문제마다 "N회 출제" 표시', '문제마다 한 줄 해설과 <b>개념 보기</b> 링크, 표·그림은 도해로 다시 그림', '<b>자주 나오는 함정 모음</b> — 시험 직전 훑어보기용', '3과목 4장(SQL 활용)·5장(데이터 전환) 내용에 "시험 제외" 표시'] },
     { v: 9, date: '2026-12-14', title: '교수님 기말 범위 반영 (3·5과목)', items: ['교수님이 짚어 주신 3·5과목 <b>45개 항목</b>을 <span class="prof-tag">교수님 언급</span> 표시로 강조 — 목차의 빨간 점, 섹션 제목, 범위 탭에서 확인', '새 내용: 재사용·재공학·CASE, 징·네트워크 설치 구조, HSM·증발품·데이터 마이닝, 보안 약점·관리/물리/기술적 보안, 인증 5유형 예시, IDS·TCP 래퍼·허니팟·SSH·커널 로그, 집합 연산자·EQUI JOIN 등', '도해 28개 추가·보강, 예상문제 48문항 추가', '교착상태를 5과목으로 옮김 (교수님 지정 범위)', '본문 줄바꿈 정리 — 단어 중간에서 끊기지 않고 끝까지 이어지게'] },
     { v: 8, date: '2026-12-07', title: '4과목 시험 범위 제외', items: ['4과목(프로그래밍 언어 활용)은 기말고사에 <b>출제되지 않습니다</b> — 목차·학습 페이지에 "시험 제외" 표시', '기말 문제의 <b>전체</b>·<b>모의고사</b>는 3·5과목만 출제 (4과목은 범위에서 직접 선택 가능)', '홈의 자주 나오는 주제와 "학습 시작"에서 4과목 제외'] },
     { v: 7, date: '2026-12-04', title: '기말 추천 강의 (유튜브)', items: ['홈에 3~5과목 추천 유튜브 강의 33개 — 한 줄로 계속 흘러가고 "전체 보기"로 펼치기', '마우스를 올리면 큰 미리보기가 튀어나오고, 누르면 페이지 안에서 바로 재생'] },
