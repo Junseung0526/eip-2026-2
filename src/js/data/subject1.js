@@ -8,7 +8,7 @@ window.H = {
   mn: h => `<div class="callout mn"><b>암기 요령</b>${h}</div>`,
   /* 교수님이 기말 대비로 짚어 준 항목 표시 */
   pk: '<span class="prof-tag">교수님 언급</span>',
-  ph: t => { t = t.replace(/ ([·→]) /g, '\u00a0$1 '); const i = t.lastIndexOf(' '); return `<h3>${t.slice(0, i + 1)}<span class="nw">${t.slice(i + 1)} <span class="prof-tag">교수님 언급</span></span></h3>`; },
+  ph: t => { t = t.replace(/ ([·→]) /g, '\u00a0$1 '); const i = / \([^()]*\)$/.test(t) ? t.lastIndexOf(' (') : t.lastIndexOf(' '); return `<h3>${t.slice(0, i + 1)}<span class="nw">${t.slice(i + 1)} <span class="prof-tag">교수님 언급</span></span></h3>`; },   // 끝의 '(영어 여러 단어)'는 통째로 묶음
   tbl: (head, rows) => `<div class="tw"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<td class="k">${c}</td>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`,
 };
 /* 줄 첫머리에 '·', '→'가 오지 않게 앞 단어에 붙여 둔다 (NBSP) */

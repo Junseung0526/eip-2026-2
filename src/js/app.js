@@ -235,7 +235,7 @@
     const i = TOPICS.indexOf(t), prev = TOPICS[i - 1], next = TOPICS[i + 1];
     const qn = QUIZ.filter(q => q.t === id).length;
     const doneBtn = `<button class="btn ${state.done[id] ? 'on' : 'pri'}" data-done>${state.done[id] ? '학습 완료 (취소)' : '학습 완료로 표시'}</button>`;
-    return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1>${PROF.has(id) ? withTag(esc(t.title)) : esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
+    return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1${t.en ? ` class="gl" data-en="${esc(t.en)}"` : ''}>${PROF.has(id) ? withTag(esc(t.title)) : esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
       ${OUT[t.subj] ? outNote : ''}
       ${PROF.has(id) ? '<p class="note-s"><span class="prof-tag">교수님 언급</span> 표시가 붙은 섹션이 교수님이 기말 대비로 짚어 주신 부분입니다.</p>' : ''}
       ${t.exam ? `<div class="callout exam"><b>출제 포인트</b>${t.exam}</div>` : ''}
@@ -640,9 +640,38 @@
     const keys = Object.keys(window.TERMS || {}).sort((x, y) => y.length - x.length);
     return keys.length ? new RegExp('(?<![가-힣A-Za-z])(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g') : null;
   })();
+  // 본문에 '한글 (English)'로 이미 적힌 영어는 괄호를 지우고 한글에 붙여 모드(호버·항상·끔)를 따르게 함 — 소문자가 없는 약어 (DFD 등)는 그대로 둠
+  function foldEn(root) {
+    const re = /\s?\(([A-Za-z][^()가-힣]*?[a-z]{3}[^()가-힣]*)\)/g, nodes = [];
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => n.parentElement.closest('svg,pre,code,button,script,style,.th,.crumbs,.gl,[data-en],[data-diagram],.rail,.pager,.donebar') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    while (w.nextNode()) { re.lastIndex = 0; if (re.test(w.currentNode.nodeValue)) nodes.push(w.currentNode); }
+    nodes.forEach(n => {
+      const txt = n.nodeValue, frag = document.createDocumentFragment(); let last = 0, hit = false; re.lastIndex = 0;
+      for (let m; (m = re.exec(txt));) {
+        const before = txt.slice(last, m.index), k = before.match(/[가-힣A-Z][가-힣A-Za-z0-9·-]*$/), en = m[1].trim();
+        let p = n.previousSibling;
+        if (!p && n.parentElement.classList.contains('nw')) p = n.parentElement.previousSibling;   // 소제목은 마지막 단어 '(Index)'만 .nw로 묶여 있음
+        if (k) {
+          frag.append(before.slice(0, -k[0].length));
+          frag.append(Object.assign(document.createElement('span'), { className: 'gl first', textContent: k[0] }));
+          frag.lastChild.dataset.en = en;
+        } else if (last === 0 && !before.trim() && p && p.nodeType === 1 && /[가-힣]$/.test(p.textContent)) {   // '<b>후보키</b> (Candidate Key)'
+          if (!p.dataset.en) { p.dataset.en = en; p.classList.add('gl', 'first'); }
+        } else if (last === 0 && !before.trim() && p && p.nodeType === 3 && /[가-힣A-Z]\s*$/.test(p.nodeValue)) {
+          const k2 = p.nodeValue.match(/([가-힣A-Z][가-힣A-Za-z0-9·-]*)(\s*)$/), sp = Object.assign(document.createElement('span'), { className: 'gl first', textContent: k2[1] });
+          sp.dataset.en = en; p.nodeValue = p.nodeValue.slice(0, -k2[0].length); p.after(sp, k2[2]);
+        } else continue;
+        last = m.index + m[0].length; hit = true;
+      }
+      if (hit) { frag.append(txt.slice(last)); n.replaceWith(frag); }
+    });
+  }
   function markGloss(id) {
     const g = (window.GLOSSARY || {})[id];
     if (g) $$('td,th,b', main).forEach(el => { const en = g[el.textContent.trim()]; if (en) { el.dataset.en = en; el.classList.add('gl', 'first'); } });
+    foldEn($('.article', main) || main);
     if (!termRe) return;
     const seen = new Set(), used = {}, walker = document.createTreeWalker($('.article', main) || main, NodeFilter.SHOW_TEXT, {
       acceptNode: n => n.parentElement.closest('svg,pre,code,button,script,style,.th,.crumbs,.gl,[data-en],[data-diagram],.rail,.pager,.donebar') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
@@ -754,6 +783,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
+    { v: 14, date: '2026-12-14', title: '영어 병기 정리 · 업데이트 기록', items: ['본문에 <b>한글 (English)</b>로 적혀 있던 영어 200여 곳도 영어 병기 설정(호버·항상·끔)을 따르도록 정리 — 호버 모드에서는 밑줄 친 용어에 마우스를 올리면 보임', '페이지 제목 아래 영어 제목도 호버 모드에서는 제목에 마우스를 올리면 보임', '맨 아래 <b>업데이트 기록</b>에서 지난 소식 전체 보기', '목차의 학습 완료 ✓가 빨간 점과 겹쳐 줄바꿈되던 것 수정'] },
     { v: 13, date: '2026-12-14', title: '교수님 언급 항목 추가', items: ['이번 수업에서 짚어 주신 항목 중 빠져 있던 <b>개념적·논리적·물리적 설계</b>, <b>대체키</b>, <b>인덱스</b>에 <span class="prof-tag">교수님 언급</span> 표시 추가'] },
     { v: 12, date: '2026-12-14', title: '화면 · 조작 개선', items: ['휴대폰 하단 탭을 <b>기말 문제 · 기말 기출 · 오답 복습 · 암기카드 · 더보기</b>로 정리 (중간 범위·핵심 요약은 더보기 안에)', '키보드로 풀기: <b>1~4</b>로 보기 선택, <b>Enter</b>로 다음 문제', '정답·오답을 ✓ / ✗ 글자로도 표시, 오답 노트 <b>1/2 맞힘</b> 안내', '기말 기출 <b>바로 시작</b> 버튼 (3회 이상 빈출 · 2회 이상 · 안 푼 문제)', '오답이 있으면 홈 첫 버튼이 "오답 N개 다시 풀기"로 바뀜, 휴대폰 개념 페이지 아래에 문제 버튼 고정'] },
     { v: 11, date: '2026-12-14', title: '기말 오답 복습 · 메뉴 정리', items: ['홈 <b>오답 복습</b>: 기말 문제와 기말 기출에서 틀린 문제를 한곳에 모아 다시 풀기', '오답은 <b>두 번 맞혀야</b> 목록에서 빠짐 (찍어서 맞힌 경우 대비)', '메뉴 이름 정리: <b>기말 기출</b>(3·5과목 장별) · 중간 기출(1·2과목 회차별)', '함정 모음에 5과목 보안·설계 함정 9개 추가, 해설 3개 보완'] },
@@ -767,19 +797,21 @@
     { v: 3, date: '2026-12-04', title: '도해 · 보안 · 화면 개선', items: ['3~5과목 학습 페이지에 도해(그림) 추가', '보안 강화: 콘텐츠 보안 정책(CSP) 적용, 주소 입력값 이스케이프', '페이지 하단에 저작권 표시', '왼쪽 목차를 과목별로 접기 (기본: 3~5과목 펼침), 홈에 기말 자주 나오는 주제', '오른쪽 "이 페이지" 목차가 비던 페이지 수정, 문제 범위에 과목별 문항 수 표시', '오류가 나도 빈 화면 대신 안내 표시, 저장된 학습 기록이 손상돼도 정상 동작'] },
     { v: 2, date: '2026-12-04', title: '3~5과목 추가 · 기말 문제 탭', items: ['3과목 데이터베이스 구축 · 4과목 프로그래밍 언어 활용 · 5과목 정보시스템 구축 관리 학습 페이지 47개 추가', '<b>기말 문제</b> 탭 신설: 3~5과목 예상문제 444문항, 과목별 모의고사(총 30문항)', '기존 문제풀이는 <b>중간 문제</b>(1·2과목) 탭으로 분리', '핵심 요약에 3~5과목 암기 요령 18개 추가'] },
   ];
-  (function showUpdates() {
+  function showUpdates(all) {
     let seen = 0;
-    try { seen = +localStorage.getItem('eip-upd') || 0; } catch (e) { return; }
-    const news = UPDATES.filter(u => u.v > seen).slice(0, 3);  // 오래 안 온 사람에게도 최근 3개만
+    try { seen = +localStorage.getItem('eip-upd') || 0; } catch (e) { if (!all) return; }
+    const news = all ? UPDATES : UPDATES.filter(u => u.v > seen).slice(0, 3);  // 오래 안 온 사람에게도 최근 3개만, 푸터에서 열면 전체
     if (!news.length || typeof HTMLDialogElement !== 'function') return;
     const d = document.createElement('dialog');
     d.className = 'upd';
     d.setAttribute('aria-labelledby', 'updT');
     const sec = u => `<h3><b>${u.title}</b><span>${u.date}</span></h3><ul>${u.items.map(x => `<li>${x}</li>`).join('')}</ul>`;
-    d.innerHTML = `<form method="dialog" class="upd-x"><button aria-label="닫기" title="닫기">✕</button></form><h2 id="updT">이런 게 업데이트되었습니다!</h2>${sec(news[0])}${news.length > 1 ? `<details><summary>이전 소식 ${news.length - 1}개</summary>${news.slice(1).map(sec).join('')}</details>` : ''}<form method="dialog"><button class="btn pri" autofocus>확인</button></form>`;
+    d.innerHTML = `<form method="dialog" class="upd-x"><button aria-label="닫기" title="닫기">✕</button></form><h2 id="updT">${all ? '업데이트 기록' : '이런 게 업데이트되었습니다!'}</h2>${sec(news[0])}${news.length > 1 ? `<details><summary>이전 소식 ${news.length - 1}개</summary>${news.slice(1).map(sec).join('')}</details>` : ''}<form method="dialog"><button class="btn pri" autofocus>확인</button></form>`;
     d.addEventListener('close', () => { try { localStorage.setItem('eip-upd', String(UPDATES[0].v)); } catch (e) { /* 무시 */ } d.remove(); });
     d.addEventListener('click', e => { if (e.target === d) d.close(); });  // 바깥 클릭으로 닫기
     document.body.appendChild(d);
     try { d.showModal(); d.scrollTop = 0; } catch (e) { d.remove(); }  // 확인 버튼 autofocus로 맨 아래로 스크롤되는 것 되돌림
-  })();
+  }
+  showUpdates();
+  $('#updLog')?.addEventListener('click', () => showUpdates(true));
 })();
