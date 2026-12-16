@@ -235,9 +235,8 @@
     const i = TOPICS.indexOf(t), prev = TOPICS[i - 1], next = TOPICS[i + 1];
     const qn = QUIZ.filter(q => q.t === id).length;
     const doneBtn = `<button class="btn ${state.done[id] ? 'on' : 'pri'}" data-done>${state.done[id] ? '학습 완료 (취소)' : '학습 완료로 표시'}</button>`;
-    return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1${t.en ? ` class="gl" data-en="${esc(t.en)}"` : ''}>${PROF.has(id) ? withTag(esc(t.title)) : esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
+    return `<article class="article"><header class="th"><p class="crumbs">${SUBJ[t.subj].split(' · ')[0]} / ${GNUM[t.subj + t.group]} ${esc(t.group)} / <span style="color:var(--accent)">${NUM[id]}</span></p><h1${t.en ? ` class="gl" data-en="${esc(t.en)}"` : ''}>${PROF.has(id) && !t.body.includes('prof-tag') ? withTag(esc(t.title)) : esc(t.title)}</h1>${t.en ? `<span class="en">${esc(t.en)}</span>` : ''}</header>
       ${OUT[t.subj] ? outNote : ''}
-      ${PROF.has(id) ? '<p class="note-s"><span class="prof-tag">교수님 언급</span> 표시가 붙은 섹션이 교수님이 기말 대비로 짚어 주신 부분입니다.</p>' : ''}
       ${t.exam ? `<div class="callout exam"><b>출제 포인트</b>${t.exam}</div>` : ''}
       ${t.body}
       <div class="donebar">${doneBtn}${qn ? `<a class="btn" href="#/${t.subj > 2 ? 'final' : 'quiz'}?topic=${id}">이 주제 문제 (${qn})</a>` : ''}${t.cards.length ? `<a class="btn" href="#/cards?topic=${id}">암기카드 (${t.cards.length})</a>` : ''}</div>
