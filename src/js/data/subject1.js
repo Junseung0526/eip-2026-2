@@ -113,6 +113,7 @@ ${exam('암기: 폭포수=순차 / 프로토타입=견본 / 나선형=위험분�
     exam: '기능=시스템이 "무엇을" 하는가 / 비기능=성능·보안·품질 등 "얼마나 잘" 하는가. 사례 보고 분류하는 문제.',
     body: `
 <p>요구사항은 소프트웨어가 제공해야 할 서비스·제약에 대한 설명입니다.</p>
+${fig('reqTypes', '기능 vs 비기능 요구사항')}
 ${tbl(['구분', '정의', '예시'], [['기능 요구사항', '시스템이 <b>무엇을 수행(제공)해야 하는가</b> — 입력·처리·출력·동작', '회원 가입·로그인 기능 제공, 주문 내역 조회, 결제 수행, 보고서 출력'], ['비기능 요구사항', '기능 외 <b>품질·제약</b> — 성능, 보안, 신뢰성, 사용성, 이식성, 법규 등', '응답시간 3초 이내, 동시 접속 1만 명, 24시간 365일 가동, 개인정보 암호화, 모바일 호환']])}
 <h3>비기능 요구사항의 유형</h3>
 <ul><li><b><span class="gl first" data-en="Performance">성능</span></b> — 응답 시간, 처리량</li><li><b><span class="gl first" data-en="Security">보안</span></b> — 접근 통제, 암호화</li><li><b><span class="gl first" data-en="Quality">품질</span>·신뢰성</b> — 가용성, 결함 허용</li><li><b>사용성</b> — 편의성, 접근성</li><li><b><span class="gl first" data-en="Constraints">제약사항</span></b> — 법규·표준·기술(예: 특정 DB 사용)·예산·일정</li><li>이식성·호환성·유지보수성</li></ul>
@@ -196,6 +197,7 @@ ${exam('"작성자 외의 전문가가 공식적으로 검토" → <b>인스펙�
     body: `
 <p><b>UML</b>은 객체지향 소프트웨어를 <b>가시화·명세화·구축·문서화</b>하기 위한 표준 모델링 언어(OMG 표준)입니다.</p>
 <h3>UML 구성 요소</h3>
+${fig('umlTree', 'UML 구성 요소 분류')}
 ${tbl(['구성', '내용'], [['<span class="gl first" data-en="Things">사물</span>', '구조 사물(클래스·유스케이스·컴포넌트·노드), 행동 사물(상호작용·상태), 그룹 사물(패키지), 주해 사물(노트)'], ['<span class="gl first" data-en="Relationships">관계</span>', '연관·집합·합성·일반화·의존·실체화'], ['<span class="gl first" data-en="Diagrams">다이어그램</span>', '구조(정적) 6종 + 행위(동적) 7종']])}
 <h3>표기법</h3>
 <ul><li>가시성: <code>+</code> public · <code>-</code> private · <code>#</code> protected · <code>~</code> package</li><li>스테레오타입: <code>«interface»</code> <code>«include»</code> 처럼 «  » 로 표기해 의미 확장</li><li>다중성: <code>1</code>, <code>0..1</code>, <code>*</code>, <code>1..*</code></li></ul>`,
