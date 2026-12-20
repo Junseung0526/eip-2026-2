@@ -93,7 +93,7 @@
       });
       h += '</details>';
     });
-    side.innerHTML = '<nav class="side-links" aria-label="그 밖의 메뉴"><a href="#/quiz">예상문제</a><a href="#/cards">암기카드</a><a href="#/cheat">핵심 요약</a><a href="#/learn#yt">추천 강의</a></nav>' + h;
+    side.innerHTML = '<nav class="side-links" aria-label="그 밖의 메뉴"><a href="#/quiz">예상문제</a><a href="#/cards">암기카드</a><a href="#/cheat">핵심 요약</a><a href="#/#yt">추천 강의</a></nav>' + h;
   }
   const setNavTop = path => $$('.topnav a').forEach(a => { const on = a.getAttribute('href') === '#/' + path; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
 
@@ -113,6 +113,7 @@
       <h2 class="plain">과목별 현황</h2><div class="sj-grid">${SJS.map(sjCard).join('')}</div>
       <h2 class="plain">최근 모의고사</h2>${sh ? `<div class="card recent-mock"><p><span class="chip ${sh.pass ? 'b' : 'e'}">${sh.pass ? '✔ 합격' : '✘ 불합격'}</span> 평균 ${avg}점 · ${m ? '실전' : '빠른 · 참고용'} · ${esc(sh.date)}</p>${SJS.map(sj => `<div class="${m && ms[sj] < 40 ? 'sj-fail' : ''}">${sj}과목 ${ss[sj] || 0}점${m && ms[sj] < 40 ? ' <em class="fail">✘ 과락</em>' : ''}<span class="mock-bar-s"><i style="width:${ss[sj] || 0}%"></i></span></div>`).join('')}<a class="btn sm" href="#/cbt">모의고사 하러 가기</a></div>`
         : `<div class="card recent-mock"><p>첫 모의고사로 실력을 확인해 보세요.</p><a class="btn pri" href="#/cbt">실전 80문항</a> <a class="btn" href="#/cbt">빠른 20문항</a></div>`}
+      ${ytCards()}
       <p class="note-s">오늘 푼 문제 ${state.days[dayKey()] || 0} · 연속 학습일 ${streak()}일 · 학습 진도 ${done}/${TOPICS.length}</p>`;
   }
   function initHome() {
@@ -128,7 +129,7 @@
         `<div class="learn-ch"><h3><span class="gn">${GNUM[sj + g]}</span>${g}</h3><ul>` +
         list.filter(t => t.group === g).map(t => `<li class="${state.done[t.id] ? 'done' : ''}"><a href="#/t/${t.id}"><span class="nn">${NUM[t.id]}</span>${esc(t.title)}${hotTopic(t.id)}</a></li>`).join('') + '</ul></div>').join('') + '</section>';
     };
-    return `<h1>학습</h1><p class="en">4과목 개념 정리 · 도해 · 예상문제</p><div class="learn">${SJS.map(book).join('')}</div>${ytCards()}`;
+    return `<h1>학습</h1><p class="en">4과목 개념 정리 · 도해 · 예상문제</p><div class="learn">${SJS.map(book).join('')}</div>`;
   }
 
   /* ───── 추천 유튜브 강의 (링크만, 임베드 없음) — 제목·채널은 oEmbed로 확인한 값 ───── */
@@ -167,7 +168,13 @@
     ['전 과목', 'pj2pE5P81Ac', 'PL7Nlq9zvCybz-81BOPWI2Cp_N4vTNNsIH', '핵심요약 특강 (재생목록)', '해커스자격증'],
     ['전 과목', 'Zdh-hV2hPAQ', '', '자면서도 외우는 정처기 필수 용어 연속듣기', '해커스자격증'],
   ];
-  const ytCards = () => `<div class="yt-head" id="yt"><h2 class="plain">추천 강의 (유튜브)</h2><button type="button" class="btn sm yt-more" aria-expanded="false">전체 보기 (${YT.length})</button></div><p class="en">계속 흘러갑니다 · 마우스를 올리면 멈추고 소리 없이 미리보기 · 누르면 바로 재생</p><div class="yt-wrap"><button type="button" class="yt-nav prev" aria-label="이전 강의">‹</button><div class="yt" tabindex="0" aria-label="추천 강의 목록 (옆으로 넘기기)">${YT.map(([tag, id, list, title, ch]) =>
+  // 매일 다른 순서(한국 날짜 기준) + 배포 때 RSS로 받은 새 영상(yt-new.js)을 맨 앞에
+  const YTL = (() => {
+    const nw = (window.YT_NEW || []).filter(v => /^[\w-]{11}$/.test(v[0]) && !YT.some(y => y[1] === v[0])).map(([id, t, ch]) => ['새 영상', id, '', t, ch]);
+    const k = Math.floor((Date.now() + 9 * 36e5) / 864e5) % YT.length;
+    return nw.concat(YT.slice(k), YT.slice(0, k));
+  })();
+  const ytCards = () => `<div class="yt-head" id="yt"><h2 class="plain">추천 강의 (유튜브)</h2><button type="button" class="btn sm yt-more" aria-expanded="false">전체 보기 (${YTL.length})</button></div><p class="en">계속 흘러갑니다 · 마우스를 올리면 멈추고 소리 없이 미리보기 · 누르면 바로 재생</p><div class="yt-wrap"><button type="button" class="yt-nav prev" aria-label="이전 강의">‹</button><div class="yt" tabindex="0" aria-label="추천 강의 목록 (옆으로 넘기기)">${YTL.map(([tag, id, list, title, ch]) =>
     `<a class="yt-c" data-v="${id}" data-l="${list}" href="https://www.youtube.com/${list ? `playlist?list=${list}` : `watch?v=${id}`}" target="_blank" rel="noopener noreferrer"><span class="yt-th"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" width="320" height="180"></span><span class="yt-t"><span class="chip">${{ '3과목': '2과목', '4과목': '3과목', '5과목': '4과목' }[tag] || tag}</span>${list ? '<span class="chip e">재생목록</span>' : ''}<b>${esc(title)}</b><small>${esc(ch)}</small></span></a>`).join('')}</div><button type="button" class="yt-nav next" aria-label="다음 강의">›</button></div>`;
   // 한 줄 자동 넘김(마우스·포커스가 있으면 멈춤) + 마우스를 올리면 0.6초 뒤 소리 없이 미리보기
   function initYt() {
@@ -182,7 +189,7 @@
     let hold = false, pos = 0, last = 0, pop = null, timer = null;  // pop: 떠 있는 미리보기 창
     ['mouseenter', 'focusin', 'touchstart'].forEach(e => wrap.addEventListener(e, () => { hold = true; }, { passive: true }));
     ['mouseleave', 'focusout', 'touchend'].forEach(e => wrap.addEventListener(e, () => { hold = false; pos = box.scrollLeft; }, { passive: true }));
-    more.onclick = () => { const open = wrap.classList.toggle('open'); more.setAttribute('aria-expanded', open); more.textContent = open ? '접기' : `전체 보기 (${YT.length})`; if (!open) { box.scrollLeft = pos = 0; } };
+    more.onclick = () => { const open = wrap.classList.toggle('open'); more.setAttribute('aria-expanded', open); more.textContent = open ? '접기' : `전체 보기 (${YTL.length})`; if (!open) { box.scrollLeft = pos = 0; } };
     const tick = now => {
       if (!box.isConnected) return;  // 다른 페이지로 이동하면 멈춤
       const dt = last ? Math.min(now - last, 50) : 0; last = now;
@@ -754,7 +761,7 @@
     let html = '', after = null, cur = null;
     main.dataset.cur = b || '';
     if (a === 't') { cur = b; html = pageTopic(b); after = () => { mountDiagrams(main); buildToc(); markGloss(b); $$('[data-done]', main).forEach(btn => btn.onclick = () => { state.done[b] ? delete state.done[b] : (state.done[b] = 1); save(); route(); }); }; }
-    else if (a === 'learn') { html = pageLearn(); after = initYt; }
+    else if (a === 'learn') html = pageLearn();
     else if (a === 'quiz') { html = pageQuiz(params); after = initQuiz; }
     else if (a === 'past') { html = pagePast(params); after = () => initPast(params); }
     else if (a === 'cbt') { const p = App.pages && App.pages.mock ? App.pages.mock(App.ctx) : { html: '<h1>모의고사</h1><p>모의고사를 불러오지 못했습니다.</p>' }; html = p.html; after = p.init; }
@@ -762,7 +769,7 @@
     else if (a === 'cards') { const r = pageCards(params); html = r.html; after = () => initCards(r.deck); }
     else if (a === 'cheat') html = pageCheat();
     else if (a === 'search') html = pageSearch(params.get('q') || '');
-    else { html = pageHome(); after = initHome; }
+    else { html = pageHome(); after = () => { initHome(); initYt(); }; }
     const y = window.scrollY;
     main.innerHTML = a === 't' ? `<div class="page">${html}</div>` : `<div class="page solo"><article class="article">${html}</article></div>`;
     wrapCallouts();
@@ -771,7 +778,7 @@
     wrapCallouts();
     document.title = (cur && byId[cur] ? byId[cur].title + ' · ' : '') + '정보처리기사 필기 합격 노트';
     if (a === 't' && main.dataset.last === b) window.scrollTo(0, y); else window.scrollTo(0, 0);
-    if (a === 'learn' && anchor) { const el = document.getElementById(anchor); el && el.scrollIntoView(); }
+    if ((a === 'learn' || !a) && anchor) { const el = document.getElementById(anchor); el && el.scrollIntoView(); }
     main.dataset.last = cur || '';
   }
   window.addEventListener('hashchange', route);
@@ -797,7 +804,7 @@
   /* ───── 업데이트 알림: 새 버전을 처음 열 때 한 번만 ───── */
   // 새 항목은 맨 앞에 추가하고 v를 올리면 다음 방문 때 한 번 뜬다
   const UPDATES = [
-    { v: 17, date: '2026-12-21', title: '정보처리기사 필기 합격 노트로 개편', items: ['2027년 개정 <b>4과목 80문항 · 120분</b> 체계에 맞춰 과목·장 목차를 새로 정리 (소프트웨어 개발 · 데이터베이스 구축 · 프로그래밍 언어 활용 · 정보시스템 구축관리)', '<b>기출 통합</b> — 과목 → 장으로 골라 풀기, 문제마다 출처(기출 연도·회차)와 <b>빈출</b> 표시', '<b>실전 모의고사</b> — 80문항 120분 실전 / 20문항 빠른 모드, 번호판·표시·자동 제출·과락 판정', '<b>회차 D-day</b> — 2027년 1·2·3회 중 응시할 회차를 골라 D-day 확인', '새 개념 6개 추가 (데이터 전환 · SQL 응용 · 검색·큐·퀵 정렬 · 디스크 스케줄링 · 구현 품질 · 인터페이스 구현)'] },
+    { v: 17, date: '2026-12-21', title: '정보처리기사 필기 합격 노트로 개편', items: ['2027년 개정 <b>4과목 80문항 · 120분</b> 체계에 맞춰 과목·장 목차를 새로 정리 (소프트웨어 개발 · 데이터베이스 구축 · 프로그래밍 언어 활용 · 정보시스템 구축관리)', '<b>기출 통합</b> — 과목 → 장으로 골라 풀기, 문제마다 출처(기출 연도·회차)와 <b>빈출</b> 표시', '<b>실전 모의고사</b> — 80문항 120분 실전 / 20문항 빠른 모드, 번호판·표시·자동 제출·과락 판정', '<b>회차 D-day</b> — 2027년 1·2·3회 중 응시할 회차를 골라 D-day 확인', '새 개념 6개 추가 (데이터 전환 · SQL 응용 · 검색·큐·퀵 정렬 · 디스크 스케줄링 · 구현 품질 · 인터페이스 구현)', '<b>도해 10개 추가</b> — ETL 흐름, 커서 순서, 이진 검색, DFS·BFS, 디스크 헤드 이동, V모델, 시스템 연계, UML 구성, 기능·비기능 요구사항, 형상 관리', '<b>추천 강의</b>를 홈에서 바로 볼 수 있게', '교수님 언급·기말·중간 구분은 없애고 <b>필기 합격 기준(과목 40점 · 평균 60점)</b> 중심으로 정리'] },
     { v: 14, date: '2026-12-14', title: '영어 병기 정리 · 업데이트 기록', items: ['본문에 <b>한글 (English)</b>로 적혀 있던 영어 200여 곳도 영어 병기 설정(호버·항상·끔)을 따르도록 정리 — 호버 모드에서는 밑줄 친 용어에 마우스를 올리면 보임', '페이지 제목 아래 영어 제목도 호버 모드에서는 제목에 마우스를 올리면 보임', '맨 아래 <b>업데이트 기록</b>에서 지난 소식 전체 보기', '목차의 학습 완료 ✓가 빨간 점과 겹쳐 줄바꿈되던 것 수정'] },
     { v: 13, date: '2026-12-14', title: '교수님 언급 항목 추가', items: ['이번 수업에서 짚어 주신 항목 중 빠져 있던 <b>개념적·논리적·물리적 설계</b>, <b>대체키</b>, <b>인덱스</b>에 교수님 언급 표시 추가'] },
     { v: 12, date: '2026-12-14', title: '화면 · 조작 개선', items: ['휴대폰 하단 탭을 <b>기말 문제 · 기말 기출 · 오답 복습 · 암기카드 · 더보기</b>로 정리 (중간 범위·핵심 요약은 더보기 안에)', '키보드로 풀기: <b>1~4</b>로 보기 선택, <b>Enter</b>로 다음 문제', '정답·오답을 ✓ / ✗ 글자로도 표시, 오답 노트 <b>1/2 맞힘</b> 안내', '기말 기출 <b>바로 시작</b> 버튼 (3회 이상 빈출 · 2회 이상 · 안 푼 문제)', '오답이 있으면 홈 첫 버튼이 "오답 N개 다시 풀기"로 바뀜, 휴대폰 개념 페이지 아래에 문제 버튼 고정'] },
