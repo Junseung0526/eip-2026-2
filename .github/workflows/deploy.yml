@@ -39,7 +39,9 @@ jobs:
         with:
           node-version: 20
       - name: 추천 강의 새 영상 가져오기 (실패해도 기존 목록 유지)
-        run: node src/scripts/yt-feed.mjs || true
+        run: |
+          node src/scripts/yt-feed.mjs || true
+          sed -i "s/yt-new\.js?v=[0-9]*/yt-new.js?v=$(date +%Y%m%d)/" index.html  # 매일 바뀌는 파일은 캐시 무효화
       - name: 배포 파일만 모으기
         run: |
           mkdir _site
