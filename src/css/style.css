@@ -665,3 +665,4 @@ pre,code,.mono{word-break:normal;overflow-wrap:normal}
 .q-opt.sel::before{content:"● ";color:var(--accent)}
 .learn-ch h3 .gn{display:inline-block;min-width:1.6em;margin-right:.5em;color:var(--accent);font-family:var(--mono)}
 @media (max-width:560px){.mock-bar{flex-wrap:nowrap;gap:8px}.mock-bar .btn{padding-left:10px;padding-right:10px;white-space:nowrap}#mockRoot kbd{display:none}.today{flex-wrap:wrap;row-gap:6px}}
+.nav-i .chip,.learn-ch li a .chip{flex:none;align-self:center;white-space:nowrap;margin:0 0 0 auto;padding:0 7px;font-size:10.5px;line-height:1.6}
