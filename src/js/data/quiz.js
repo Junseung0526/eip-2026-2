@@ -1,11 +1,11 @@
 /* 문제 은행 — q(주제id, 문제, [보기], 정답번호(1부터), 해설, 옵션)
-   ※ 교수님이 직접 언급한 문항(src:'prof')을 제외하면 모두 '기출 유형 기반 예상문제'입니다. */
+   ※ 모두 '기출 유형 기반 예상문제'입니다. */
 window.QUIZ = [];
 (function () {
   const q = (t, text, opts, a, exp, o) => QUIZ.push(Object.assign({ id: QUIZ.length + 1, t, q: text, opts, a: a - 1, exp }, o || {}));
-  const PROF = { src: 'prof' };
+  const PROF = {};  // 과거 표시용 옵션 — 이제 비어 있음(문항 순서·id 유지를 위해 인자만 남김)
 
-  /* ───── 교수님 언급 문제 (영어 출제) ───── */
+  /* ───── 영어 출제 문제 ───── */
   q('blackbox', 'Which technique in specification-based testing focuses on the input conditions of a program, sets valid and invalid values for a single input condition, and checks whether the corresponding output is correct?\n(명세 기반 테스트 중 입력 조건에 중점을 두고, 하나의 입력 조건에 대해 타당한 값과 그렇지 못한 값을 설정하여 결과를 확인하는 기법은?)',
     ['Cause-Effect Graphing testing (원인-결과 그래프 검사)', 'Equivalence Partitioning Testing (동치 분할 검사)', 'Boundary Value Testing (경계값 분석)', 'Comparison Testing (비교 검사)'], 2,
     '유효(valid)/무효(invalid) 값으로 입력을 클래스로 나누는 것은 동치 분할(Equivalence Partitioning)입니다. [2023.5·2024.5·2025.8 출제]', PROF);
