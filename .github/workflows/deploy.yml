@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '0 21 * * *'  # 매일 한국 시간 06:00 — 추천 강의 새 영상 갱신 후 재배포
 
 permissions:
   contents: read
@@ -33,6 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 추천 강의 새 영상 가져오기 (실패해도 기존 목록 유지)
+        run: node src/scripts/yt-feed.mjs || true
       - name: 배포 파일만 모으기
         run: |
           mkdir _site
